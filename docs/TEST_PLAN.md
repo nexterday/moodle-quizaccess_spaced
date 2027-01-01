@@ -20,23 +20,52 @@ From the root of Moodle:
 vendor/bin/phpunit --testsuite quizaccess_spaced_testsuite
 ```
 
-A pass ends with `OK` and names no skipped test.
+A pass ends with `OK` and names no skipped test. The browser tests:
+
+```
+vendor/bin/behat --config <behat data>/behatrun/behat/behat.yml --tags=@quizaccess_spaced
+```
 
 ## Setting up
 
 - [ ] TP-01 `teacher` opens the settings of the quiz, *Extra restrictions on attempts*. *Spread over several rounds* is off and the
-  other fields of the rule are hidden. Switch it on: days 2, 7, 21, 60 are filled in.
+  other fields of the rule are hidden. Switch it on: the plan *Keep it fresh* is chosen and no field for days is shown.
 - [ ] TP-02 Set *Attempts allowed* to 3 and save. The form names the five attempts that are needed. Set it to unlimited: it saves.
-- [ ] TP-03 Write "soon" into the days. The form says what it wants to read.
+- [ ] TP-03 Choose *Own plan* and write "soon" into the days. The form says what it wants to read.
 - [ ] TP-04 Save the quiz as a teacher without *Change the rounds of a quiz*. The fields are missing and the rounds stay as they were.
+
+- [ ] TP-05 Choose *Exam in six weeks*: one date field is left, *Day of the exam*. Save with a day two months ahead. `mira` reads the
+  day of round 1, which is 41 days before the exam.
+- [ ] TP-06 Choose to begin with the first attempt that passes, without a grade to pass. The form asks for one.
 
 ## The gate
 
 - [ ] TP-10 `mira` makes the first attempt. The quiz page then says on which day round 2 opens, and has no button to start.
-- [ ] TP-11 With *First round for everybody on* next week, `mira` reads that date instead of a button.
+- [ ] TP-11 With *Round 1 begins* on a date next week, `mira` reads that date instead of a button.
 - [ ] TP-12 The same quiz with *Attempts allowed* 2: after the second attempt only "No more attempts are allowed" stands there.
 - [ ] TP-13 The quiz closes before the next round: the page says that this round will not take place.
 - [ ] TP-14 Change the days while `mira` is in the middle of an attempt. The attempt can be finished.
 - [ ] TP-15 Start the same round from two windows at the same moment. There is one attempt, not two.
 - [ ] TP-16 The Moodle App shows the same sentence as the page while a round is closed.
 - [ ] TP-17 Switch on *Pre-create attempts*, open the quiz today and the first round in five days. No attempt can be started before that day.
+
+## Plans over time
+
+Use *Own plan*, days 1, 1, 2 and one day open, or set the clock of a test site forward.
+
+- [ ] TP-20 Let round 2 pass. Afterwards the line has a dashed dot, the page says that the plan goes on, and round 3 has a date.
+- [ ] TP-21 Begin round 2 ten minutes before midnight of its last day and finish after midnight. It counts as done.
+- [ ] TP-22 Abandon an attempt in round 2 (time limit, *must be submitted before time expires*). Round 2 can be tried again.
+- [ ] TP-23 Delete the last attempt of `mira` in the results of the quiz. That round is open again. Delete all of them: the plan begins again.
+- [ ] TP-24 Change the days while `mira` waits for round 2. The date stays. Save again with *People who have begun* ticked: it changes.
+- [ ] TP-25 Switch the rule off: the quiz is open. Switch it on again a week later: the next round counts from that day, none was missed.
+- [ ] TP-26 Enrol a student in the middle of a plan with the same days for everybody. Rounds that are over are left out, not missed.
+- [ ] TP-27 Begin with a pass and hide the marks in the review options. The plan does not begin before `mira` may see the result.
+- [ ] TP-28 Give `mira` the time zone of Auckland. Her rounds open at midnight there.
+
+## The line on the quiz page
+
+- [ ] TP-30 Look at the page with an open, a waiting, a passed and a finished round at 390 and 1366 pixels, light and dark.
+- [ ] TP-31 Thirty rounds: small dots without dates, and the page does not scroll sideways on a phone.
+- [ ] TP-32 A screen reader reads the line as one sentence per round.
+- [ ] TP-33 `teacher` sees the plan in words instead of the line, and a hint when the grade comes from the last attempt.

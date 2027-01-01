@@ -64,6 +64,8 @@ abstract class spaced_testcase extends \advanced_testcase {
             'spaced_enabled' => 1,
             'spaced_distances' => '2, 7',
         ]);
+        // The tests play at fixed dates. Without this, attempts before today would count as older than the rule.
+        $GLOBALS['DB']->set_field('quizaccess_spaced', 'timechanged', 0, ['quizid' => $quiz->id]);
         $questions = $this->getDataGenerator()->get_plugin_generator('core_question');
         $category = $questions->create_question_category(['contextid' => \context_module::instance($quiz->cmid)->id]);
         foreach (['Voltage', 'Current'] as $name) {

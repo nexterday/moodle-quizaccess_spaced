@@ -38,7 +38,8 @@ final class verdict {
      * @param string $state one of the constants
      * @param int $round number of the round this is about, from 1
      * @param int $total number of rounds of the plan
-     * @param int $opens when that round opens, 0 when it is open or there is none
+     * @param int $opens when that round opens or has opened, 0 when there is no date
+     * @param int $closes when it closes, 0 when it stays open
      */
     public function __construct(
         /** @var string One of the constants. */
@@ -47,8 +48,10 @@ final class verdict {
         public readonly int $round,
         /** @var int Number of rounds of the plan. */
         public readonly int $total,
-        /** @var int When that round opens, 0 when it is open or there is none. */
+        /** @var int When that round opens or has opened. */
         public readonly int $opens = 0,
+        /** @var int When it closes, 0 when it stays open. */
+        public readonly int $closes = 0,
     ) {
     }
 }

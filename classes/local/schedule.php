@@ -67,4 +67,16 @@ final class schedule {
     public static function day_after(int $time, int $days, \DateTimeZone $zone): int {
         return (new \DateTimeImmutable('@' . $time))->setTimezone($zone)->modify("+$days days")->setTime(0, 0)->getTimestamp();
     }
+
+    /**
+     * The same time of day a number of days later or earlier. For dates that are the same moment for a whole class.
+     *
+     * @param int $time
+     * @param int $days negative for earlier
+     * @param \DateTimeZone $zone
+     * @return int
+     */
+    public static function shift(int $time, int $days, \DateTimeZone $zone): int {
+        return (new \DateTimeImmutable('@' . $time))->setTimezone($zone)->modify(sprintf('%+d days', $days))->getTimestamp();
+    }
 }

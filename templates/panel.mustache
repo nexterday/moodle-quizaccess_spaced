@@ -1,0 +1,57 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template quizaccess_spaced/panel
+
+    The rhythm line and one sentence on the quiz page. Spans only: the quiz prints it inside of a paragraph.
+
+    Context variables required for this template:
+    * hasline - whether there is more than one round to draw
+    * many - small dots without dates
+    * steps - state, grow (width of the way to this round), date, done
+    * label - the whole line in words
+    * sentence - what happens next
+    * more - a second sentence, can be empty
+
+    Example context (json):
+    {
+        "hasline": true,
+        "many": false,
+        "steps": [
+            {"state": "done", "grow": "0.00", "date": "1 Mar", "done": true},
+            {"state": "now", "grow": "1.58", "date": "Today", "done": false},
+            {"state": "ahead", "grow": "3.00", "date": "10 Mar", "done": false}
+        ],
+        "label": "Round 1: done on 1 Mar. Round 2: open today. Round 3: about 10 Mar.",
+        "sentence": "Round 2 of 3 is open until Tuesday, 9 March 2027.",
+        "more": ""
+    }
+}}
+<span class="spaced-panel">
+    {{#hasline}}
+        <span class="spaced-line{{#many}} spaced-line-many{{/many}}" role="img" aria-label="{{label}}">
+            {{#steps}}
+                <span class="spaced-step spaced-step-{{state}}" style="flex-grow: {{grow}}">
+                    <span class="spaced-dot">{{#done}}<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 5"/></svg>{{/done}}</span>
+                    <span class="spaced-when">{{date}}</span>
+                </span>
+            {{/steps}}
+        </span>
+    {{/hasline}}
+    <span class="spaced-next">{{sentence}}</span>
+    {{#more}}<span class="spaced-more">{{more}}</span>{{/more}}
+</span>

@@ -16,9 +16,8 @@
 
 namespace quizaccess_spaced;
 
-use quizaccess_spaced\local\gate;
 use quizaccess_spaced\local\schedule;
-use quizaccess_spaced\local\verdict;
+use quizaccess_spaced\local\settings;
 
 /**
  * Distances and dates.
@@ -29,8 +28,7 @@ use quizaccess_spaced\local\verdict;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 #[\PHPUnit\Framework\Attributes\CoversClass(schedule::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(gate::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(verdict::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(settings::class)]
 final class schedule_test extends \basic_testcase {
     /**
      * Texts a person may type.
@@ -99,15 +97,16 @@ final class schedule_test extends \basic_testcase {
         $this->assertSame($expected, (new \DateTimeImmutable("@$opens"))->setTimezone($zone)->format('Y-m-d H:i'));
     }
 
-    public function test_gate_with_a_start_for_everybody(): void {
-        $zone = new \DateTimeZone('UTC');
-        $start = gmmktime(0, 0, 0, 3, 1, 2027);
-        $ask = fn(int $done, int $now) => gate::ask([2, 7], $start, $done, 0, $now, $zone);
-
-        $this->assertSame(verdict::WAIT, $ask(0, $start - 1)->state);
-        $this->assertSame(verdict::OPEN, $ask(0, $start)->state);
-        // The days count from the common start, however late somebody was in round 1.
-        $this->assertSame($start + 9 * DAYSECS, $ask(2, $start)->opens);
-        $this->assertSame(verdict::DONE, $ask(3, $start + 90 * DAYSECS)->state);
+    public function test_copy_of_the_rules_survives_and_is_checked(): void {
+        $values = ['distances' => '2, 7', 'window' => 3, 'start' => 'date', 'date' => 1800000000];
+        $settings = settings::from_values($values);
+        $this->assertEquals($settings, settings::from_json($settings->to_json()));
+        $this->assertSame(3, $settings->total());
+        // A file of a backup can hold anything.
+        $this->assertNull(settings::from_json('{"distances": ["2"], "start": "date"}'));
+        $this->assertNull(settings::from_json('no json'));
+        $this->assertNull(settings::from_values(['date' => 0] + $values));
+        $this->assertSame('attempt', settings::from_values(['start' => 'never'] + $values)->start);
+        $this->assertSame(0, settings::from_values(['window' => -5] + $values)->window);
     }
 }
