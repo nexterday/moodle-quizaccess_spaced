@@ -43,6 +43,7 @@ final class panel implements renderable, templatable {
      * @param plan $plan
      * @param int $now
      * @param \DateTimeZone $zone time zone of the person
+     * @param \moodle_url|null $link page with all rounds, null when the line already stands on it
      */
     public function __construct(
         /** @var plan The plan. */
@@ -51,6 +52,8 @@ final class panel implements renderable, templatable {
         private readonly int $now,
         /** @var \DateTimeZone Time zone of the person. */
         private readonly \DateTimeZone $zone,
+        /** @var \moodle_url|null Page with all rounds. */
+        private readonly ?\moodle_url $link = null,
     ) {
     }
 
@@ -72,7 +75,8 @@ final class panel implements renderable, templatable {
         $key = match (true) {
             !$this->plan->rounds => 'panelbegin',
             $verdict->state === verdict::DONE => 'paneldone',
-            $verdict->state === verdict::WAIT => 'panelwait',
+            $verdict->state === verdict::PAUSED => 'panelpaused',
+            $verdict->state === verdict::WAIT || $verdict->extra => 'panelwait',
             $verdict->closes > 0 => 'panelopenuntil',
             default => 'panelopen',
         };
@@ -85,10 +89,21 @@ final class panel implements renderable, templatable {
      * @return string plain text, can be empty
      */
     private function more(): string {
+        $next = $this->plan->next();
+        if (!$next || $this->plan->is_paused()) {
+            return '';
+        }
+        if ($this->plan->verdict($this->now)->extra) {
+            return get_string('panelextra', 'quizaccess_spaced');
+        }
         $over = array_values(array_filter($this->plan->rounds, fn($round) => $round->state !== engine::NEXT));
         $last = end($over);
-        if ($this->plan->next() && $last && $last->state === engine::MISSED) {
-            return get_string('panelmissed', 'quizaccess_spaced', $last->number);
+        if ($last && in_array($last->state, [engine::MISSED, engine::FORGIVEN], true)) {
+            $key = $last->state === engine::MISSED ? 'panelmissed' : 'panelforgiven';
+            return get_string($key, 'quizaccess_spaced', $last->number);
+        }
+        if ($this->now < $next->opens && (int)$next->pace && (int)$next->pace !== 100) {
+            return get_string($next->pace < 100 ? 'pacesooner' : 'pacelater', 'quizaccess_spaced');
         }
         return '';
     }
@@ -101,7 +116,7 @@ final class panel implements renderable, templatable {
     private function steps(): array {
         $steps = [];
         foreach ($this->plan->rounds as $round) {
-            $now = $round->state === engine::NEXT && $this->now >= $round->opens;
+            $now = $round->state === engine::NEXT && $this->now >= $round->opens && !$this->plan->is_paused();
             $steps[] = [
                 'number' => (int)$round->number,
                 'state' => match (true) {
@@ -133,6 +148,7 @@ final class panel implements renderable, templatable {
                 'grow' => number_format(log($days + 1, 2), 2, '.', ''),
                 'date' => $date,
                 'done' => $step['state'] === 'done',
+                'forgiven' => $step['state'] === 'forgiven',
                 'label' => get_string('step_' . $step['state'], 'quizaccess_spaced', (object)[
                     'round' => $step['number'],
                     'date' => $date,
@@ -147,6 +163,7 @@ final class panel implements renderable, templatable {
             'label' => implode(' ', array_column($steps, 'label')),
             'sentence' => $this->sentence(),
             'more' => $this->more(),
+            'link' => $this->plan->rounds && $this->link ? $this->link->out(false) : '',
         ];
     }
 }

@@ -68,6 +68,16 @@ final class results {
     }
 
     /**
+     * Whether somebody still has to grade the attempt.
+     *
+     * @param \stdClass $attempt
+     * @return bool
+     */
+    public function is_waiting(\stdClass $attempt): bool {
+        return $attempt->state === quiz_attempt::SUBMITTED || $attempt->sumgrades === null;
+    }
+
+    /**
      * Whether an attempt passes. Without a grade to pass every attempt does.
      *
      * @param \stdClass $attempt

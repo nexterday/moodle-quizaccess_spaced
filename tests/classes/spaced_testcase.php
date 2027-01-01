@@ -18,6 +18,8 @@ namespace quizaccess_spaced\tests;
 
 use mod_quiz\quiz_attempt;
 use mod_quiz\quiz_settings;
+use quizaccess_spaced\local\plan;
+use quizaccess_spaced\local\planner;
 
 /**
  * Shared start of the tests: a course on circuits, a quiz with two questions and a student.
@@ -63,6 +65,9 @@ abstract class spaced_testcase extends \advanced_testcase {
             'attempts' => 0,
             'spaced_enabled' => 1,
             'spaced_distances' => '2, 7',
+            // Off in most tests, so that each of them is about one thing.
+            'spaced_adapt' => 'off',
+            'spaced_milestone' => 0,
         ]);
         // The tests play at fixed dates. Without this, attempts before today would count as older than the rule.
         $GLOBALS['DB']->set_field('quizaccess_spaced', 'timechanged', 0, ['quizid' => $quiz->id]);
@@ -133,6 +138,31 @@ abstract class spaced_testcase extends \advanced_testcase {
         $reasons = $manager->prevent_new_attempt(count($finished), end($finished));
         $this->setUser($user);
         return $reasons;
+    }
+
+    /**
+     * The plan of the student at a moment.
+     *
+     * @param \stdClass $quiz
+     * @param string|int $time
+     * @return plan
+     */
+    protected function plan(\stdClass $quiz, string|int $time): plan {
+        $fresh = quiz_settings::create($quiz->id, $this->student->id)->get_quiz();
+        return planner::current($fresh, $this->student, is_int($time) ? $time : self::at($time));
+    }
+
+    /**
+     * States and opening days of the rounds in short, for example "done missed next:2027-03-04".
+     *
+     * @param plan $plan
+     * @return string
+     */
+    protected function short(plan $plan): string {
+        return implode(' ', array_map(
+            fn($round) => $round->state . ($round->state === 'next' ? ':' . userdate($round->opens, '%Y-%m-%d', 99, false) : ''),
+            $plan->rounds,
+        ));
     }
 
     /**

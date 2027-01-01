@@ -17,7 +17,6 @@
 namespace quizaccess_spaced;
 
 use mod_quiz\quiz_settings;
-use quizaccess_spaced\local\plan;
 use quizaccess_spaced\local\planner;
 use quizaccess_spaced\local\sweep;
 use quizaccess_spaced\tests\spaced_testcase;
@@ -35,31 +34,6 @@ use quizaccess_spaced\tests\spaced_testcase;
 #[\PHPUnit\Framework\Attributes\CoversClass(\quizaccess_spaced\local\sweep::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(\quizaccess_spaced\local\results::class)]
 final class planner_test extends spaced_testcase {
-    /**
-     * The plan of the student at a moment.
-     *
-     * @param \stdClass $quiz
-     * @param string|int $time
-     * @return plan
-     */
-    private function plan(\stdClass $quiz, string|int $time): plan {
-        $fresh = quiz_settings::create($quiz->id, $this->student->id)->get_quiz();
-        return planner::current($fresh, $this->student, is_int($time) ? $time : self::at($time));
-    }
-
-    /**
-     * States and opening days of the rounds in short, for example "done missed next:2027-03-04".
-     *
-     * @param plan $plan
-     * @return string
-     */
-    private function short(plan $plan): string {
-        return implode(' ', array_map(
-            fn($round) => $round->state . ($round->state === 'next' ? ':' . userdate($round->opens, '%Y-%m-%d', 99, false) : ''),
-            $plan->rounds,
-        ));
-    }
-
     public function test_missed_round_goes_on(): void {
         $quiz = $this->quiz(['spaced_distances' => '2,7,21', 'spaced_windowdays' => 3]);
         $this->attempt($quiz, self::at('2027-03-01 10:00'));
@@ -226,7 +200,8 @@ final class planner_test extends spaced_testcase {
         $this->attempt($quiz, self::at('2027-01-10 10:00'));
         $this->attempt($quiz, self::at('2027-01-20 10:00'));
         \quizaccess_spaced::save_settings((object)[
-            'id' => $quiz->id, 'spaced_enabled' => 1, 'spaced_distances' => '2,7', 'spaced_windowdays' => 3,
+            'id' => $quiz->id, 'spaced_enabled' => 1, 'spaced_distances' => '2,7',
+            'spaced_windowdays' => 3, 'spaced_adapt' => 'off',
         ]);
         $DB->set_field('quizaccess_spaced', 'timechanged', self::at('2027-03-01 10:00'));
         $this->assertSame('done next:2027-03-03', $this->short($this->plan($quiz, '2027-03-01 11:00')));

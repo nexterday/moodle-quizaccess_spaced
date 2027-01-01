@@ -63,6 +63,23 @@ Use *Own plan*, days 1, 1, 2 and one day open, or set the clock of a test site f
 - [ ] TP-27 Begin with a pass and hide the marks in the review options. The plan does not begin before `mira` may see the result.
 - [ ] TP-28 Give `mira` the time zone of Auckland. Her rounds open at midnight there.
 
+## Results, rewards and the pause
+
+Use *Own plan*. The fields for this part are under *Show more*.
+
+- [ ] TP-40 *Result moves the next round* on "clearly", eight days: after 100 % the next round is twelve days away, after 0 % four.
+- [ ] TP-41 The same with the marks hidden in the review options, or the quiz hidden in the gradebook: eight days for everybody.
+- [ ] TP-42 An essay question: the next round keeps its eight days until the teacher has graded, then it moves. Once its day has come it stays.
+- [ ] TP-43 Reward after two rounds, *one missed round is forgiven*: do two, miss one. It shows a wave and the word "Forgiven".
+- [ ] TP-44 Miss one first and do two afterwards: the missed one is forgiven then.
+- [ ] TP-45 Reward *extra practice attempt*: after two rounds in time the quiz has its button again. After one attempt it is gone.
+- [ ] TP-46 Press the button for the extra attempt in two windows. There is one attempt.
+- [ ] TP-47 *A missed round* "brings the next round closer": after a missed one, eight days become four.
+- [ ] TP-48 `mira` opens *My rounds* and pauses. The quiz says so. Two weeks later she goes on: nothing was missed, all dates moved by 14 days.
+- [ ] TP-49 The same in a plan with the same days for everybody: rounds of these weeks are left out, the others keep their day.
+- [ ] TP-50 Open *My rounds* in two windows, pause in one, then press the button in the other. It says that nothing was changed.
+- [ ] TP-51 `teacher` opens the address of *My rounds*: no permission.
+
 ## The line on the quiz page
 
 - [ ] TP-30 Look at the page with an open, a waiting, a passed and a finished round at 390 and 1366 pixels, light and dark.

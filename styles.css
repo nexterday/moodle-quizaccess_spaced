@@ -176,3 +176,29 @@
         display: block;
     }
 }
+
+.spaced-page {
+    max-width: 44rem;
+}
+
+.spaced-round {
+    display: grid;
+    grid-template-columns: 6rem 8rem 1fr;
+    gap: 0 1rem;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid var(--bs-border-color);
+}
+
+.spaced-round-number {
+    font-weight: 600;
+}
+
+@media (max-width: 575.98px) {
+    .spaced-round {
+        grid-template-columns: 6rem 1fr;
+    }
+
+    .spaced-round-date {
+        grid-column: 2;
+    }
+}

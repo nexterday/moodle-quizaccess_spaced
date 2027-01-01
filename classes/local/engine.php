@@ -24,7 +24,7 @@ use mod_quiz\quiz_attempt;
  * Pure calculation: rows in, rows out, no database. It can be repeated at any time and gives the same rounds
  * again, so nothing has to listen while an attempt is started or handed in, and a lost run is made up by the next one.
  *
- * A round is an object with number, opens, closes, attemptid, state and timedone. At most one is in the state
+ * A round is an object with number, opens, closes, attemptid, state, timedone and pace. At most one is in the state
  * next: it has a date, is open or is being worked on. Rounds after it are not stored, they depend on it.
  *
  * @package    quizaccess_spaced
@@ -39,6 +39,8 @@ final class engine {
     public const DONE = 'done';
     /** @var string Closed without an attempt. */
     public const MISSED = 'missed';
+    /** @var string Missed, and a run of rounds in time made up for it. */
+    public const FORGIVEN = 'forgiven';
     /** @var string Not meant for this person, for example before a late enrolment. */
     public const SKIPPED = 'skipped';
 
@@ -49,6 +51,7 @@ final class engine {
      * @param results $results
      * @param \DateTimeZone $zone time zone of the person
      * @param int $since when the rule was switched on, earlier attempts only count as a beginning
+     * @param \Closure|null $adjust gets number of the round, result of the one before and days; returns the days to take
      */
     public function __construct(
         /** @var settings Rules of this plan. */
@@ -59,6 +62,8 @@ final class engine {
         private readonly \DateTimeZone $zone,
         /** @var int When the rule was switched on. */
         private readonly int $since = 0,
+        /** @var \Closure|null Another say in the distance. */
+        private readonly ?\Closure $adjust = null,
     ) {
     }
 
@@ -76,6 +81,8 @@ final class engine {
             $rounds = $this->begin($attempts, $now);
         } else if (($last = end($rounds))->state !== self::NEXT && $last->number < $this->settings->total()) {
             $rounds = $this->go_on($rounds, $attempts, $now);
+        } else {
+            $rounds = $this->decide_pace($rounds, $attempts, $now);
         }
         // Each turn ends one round, so this stops after the last one at the latest.
         while ($rounds && ($round = end($rounds))->state === self::NEXT) {
@@ -92,10 +99,12 @@ final class engine {
             } else {
                 break;
             }
+            // Before the next date is worked out: a forgiven round does not bring the next one closer.
+            rhythm::of($rounds, $this->settings);
             if ($round->number >= $this->settings->total()) {
                 break;
             }
-            $rounds[] = $this->following($round, $from);
+            $rounds[] = $this->following($round, $from, $attempt);
         }
         return $rounds;
     }
@@ -117,6 +126,7 @@ final class engine {
             'attemptid' => null,
             'state' => $state,
             'timedone' => 0,
+            'pace' => 100,
         ];
     }
 
@@ -154,7 +164,7 @@ final class engine {
         if ($first->timefinish && $first->timefinish < $known) {
             $round->state = self::DONE;
             $round->timedone = $known;
-            return $this->settings->total() > 1 ? [$round, $this->following($round, $known)] : [$round];
+            return $this->settings->total() > 1 ? [$round, $this->following($round, $known, $first)] : [$round];
         }
         return [$round];
     }
@@ -200,7 +210,8 @@ final class engine {
         if ($this->settings->is_fixed()) {
             return array_merge($rounds, $this->fixed_from($last->number + 1, $attempts, $now));
         }
-        $round = $this->following($last, max($last->timedone ?: $last->closes - 1, $this->since));
+        $from = max($last->timedone ?: $last->closes - 1, $this->since);
+        $round = $this->following($last, $from, $attempts[$last->attemptid ?? 0] ?? null);
         if ($round->closes && $now >= $round->closes) {
             // Nobody misses a round through a change of the teacher.
             $round->closes = schedule::day_after($now, max(1, $this->settings->window), $this->zone);
@@ -213,16 +224,90 @@ final class engine {
      *
      * @param \stdClass $round the round that is over
      * @param int $from moment from which the days count
+     * @param \stdClass|null $attempt the work in the round that is over
      * @return \stdClass
      */
-    private function following(\stdClass $round, int $from): \stdClass {
+    private function following(\stdClass $round, int $from, ?\stdClass $attempt): \stdClass {
         $number = $round->number + 1;
         if ($this->settings->is_fixed()) {
             return self::round($number, $this->settings->fixed_opening($number), $this->settings->fixed_closing($number));
         }
-        $opens = schedule::day_after($from, $this->settings->distances[$round->number - 1], $this->zone);
+        $fraction = $attempt ? $this->results->fraction($attempt) : null;
+        $pace = $this->settings->pace($fraction);
+        if ($round->state === self::MISSED && $this->settings->missed === settings::MISSED_SOONER) {
+            $pace = 50;
+        }
+        $planned = $this->settings->distances[$round->number - 1];
+        $days = max(1, (int)round($planned * $pace / 100));
+        $pace = $days === $planned ? 100 : $pace;
+        $days = $this->adjust ? ($this->adjust)($number, $fraction, $days) : $days;
+        $opens = schedule::day_after($from, $days, $this->zone);
         $window = $this->settings->window;
-        return self::round($number, $opens, $window ? schedule::day_after($opens, $window, $this->zone) : 0);
+        $next = self::round($number, $opens, $window ? schedule::day_after($opens, $window, $this->zone) : 0);
+        // 0 stands for not decided: the result comes later, from a teacher or from the queue of the quiz.
+        $next->pace = $attempt && $this->settings->adapt !== 'off' && $this->results->is_waiting($attempt) ? 0 : $pace;
+        return $next;
+    }
+
+    /**
+     * The round before was graded after the next date was worked out: work it out again, unless that day has come.
+     *
+     * @param \stdClass[] $rounds
+     * @param \stdClass[] $attempts
+     * @param int $now
+     * @return \stdClass[]
+     */
+    private function decide_pace(array $rounds, array $attempts, int $now): array {
+        $next = end($rounds);
+        $before = prev($rounds);
+        $attempt = $before ? $attempts[$before->attemptid ?? 0] ?? null : null;
+        if ($next->state !== self::NEXT || (int)$next->pace !== 0 || !$attempt || $this->results->is_waiting($attempt)) {
+            return $rounds;
+        }
+        if ($now >= $next->opens) {
+            $next->pace = 100;
+            return $rounds;
+        }
+        $new = $this->following($before, (int)$before->timedone, $attempt);
+        foreach (['opens', 'closes', 'pace'] as $field) {
+            $next->$field = $new->$field;
+        }
+        // Graded after the earlier day has passed: the round still gets its full time.
+        if ($next->opens < $now) {
+            $next->opens = schedule::day_after($now, 1, $this->zone);
+            $next->closes = $next->closes ? schedule::day_after($next->opens, $this->settings->window, $this->zone) : 0;
+        }
+        return $rounds;
+    }
+
+    /**
+     * Go on after a pause. In a personal plan all dates move by the days of the pause. The days of a class do not
+     * move, so rounds that closed in the meantime are left out.
+     *
+     * @param \stdClass[] $rounds stored rounds in their order
+     * @param \stdClass[] $attempts
+     * @param int $since when the pause began
+     * @param int $now
+     * @return \stdClass[]
+     */
+    public function resume(array $rounds, array $attempts, int $since, int $now): array {
+        $rounds = array_map(fn($round) => clone($round), array_values($rounds));
+        $next = end($rounds);
+        if (!$next || $next->state !== self::NEXT || $next->attemptid) {
+            return $rounds;
+        }
+        if ($this->settings->is_fixed()) {
+            array_pop($rounds);
+            return array_merge($rounds, $this->fixed_from((int)$next->number, $attempts, $now));
+        }
+        $days = (int)ceil(($now - $since) / DAYSECS);
+        if ($next->opens > $since) {
+            $next->opens = schedule::shift((int)$next->opens, $days, $this->zone);
+        }
+        if ($next->closes) {
+            $next->closes = schedule::shift((int)$next->closes, $days, $this->zone);
+        }
+        return $rounds;
     }
 
     /**

@@ -9,6 +9,11 @@ Format after [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Three ready-made plans, and own plans with up to thirty distances.
 - Round 1 begins with the first attempt, with the first pass, on a date, or counted back from an exam.
 - A round can stay open for a number of days. One that was not done passes, and the plan goes on.
+- A strong result moves the next round later, a weak one sooner, as long as the person may see the marks.
+- Rounds in time earn something: a missed round is forgiven, or the quiz opens once more for practice.
+- Students can pause their rounds, as often as the teacher allows.
+- The page "My rounds" lists all rounds with their dates.
+- Other plugins can choose the distance to the next round through a hook.
 - The quiz page shows all rounds as a line with their dates.
 - Changed settings hold for people who have not begun, and on request for everybody.
 - The settings form checks that the quiz allows enough attempts for the rounds.

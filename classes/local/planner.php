@@ -35,7 +35,7 @@ final class planner {
     /** @var string Table of the rounds. */
     private const ROUND = 'quizaccess_spaced_round';
     /** @var string[] Fields of a round that can change. */
-    private const FIELDS = ['number', 'opens', 'closes', 'attemptid', 'state', 'timedone'];
+    private const FIELDS = ['number', 'opens', 'closes', 'attemptid', 'state', 'timedone', 'pace'];
 
     /**
      * The plan of a person, brought up to date and stored.
@@ -49,23 +49,124 @@ final class planner {
         if (!$settings = settings::from_quiz($quiz)) {
             return null;
         }
-        $zone = new \DateTimeZone(\core_date::get_user_timezone($user));
-        [$plan, $changed] = self::calculate($quiz, $settings, $user->id, $zone, $now);
+        [$plan, $changed] = self::calculate($quiz, $settings, $user, $now);
         if (!$changed) {
             return $plan;
         }
-        // Two windows or the scheduled task can arrive at the same moment. The one behind reads again what the first one wrote.
-        $lock = \core\lock\lock_config::get_lock_factory('quizaccess_spaced')->get_lock("plan_{$quiz->id}_{$user->id}", 5);
+        // The calculation is right even if it could not be stored. The next visit stores it.
+        return self::locked($quiz->id, $user->id, function () use ($quiz, $settings, $user, $now) {
+            [$plan, $changed] = self::calculate($quiz, $settings, $user, $now);
+            return $changed ? self::store($plan, $quiz->id, $user->id, $now) : $plan;
+        }) ?? $plan;
+    }
+
+    /**
+     * Do something with a plan while nobody else changes it.
+     *
+     * Two windows or the scheduled task can arrive at the same moment. The one behind has to read again what the
+     * first one wrote, so all reading belongs into the function.
+     *
+     * @param int $quizid
+     * @param int $userid
+     * @param \Closure $do
+     * @return mixed what the function returns, null when the lock was not free in time
+     */
+    private static function locked(int $quizid, int $userid, \Closure $do): mixed {
+        $lock = \core\lock\lock_config::get_lock_factory('quizaccess_spaced')->get_lock("plan_{$quizid}_{$userid}", 5);
         if (!$lock) {
-            // The calculation is right even if it could not be stored. The next visit stores it.
-            return $plan;
+            return null;
         }
         try {
-            [$plan, $changed] = self::calculate($quiz, $settings, $user->id, $zone, $now);
-            return $changed ? self::store($plan, $quiz->id, $user->id, $now) : $plan;
+            return $do();
         } finally {
             $lock->release();
         }
+    }
+
+    /**
+     * Stop the plan for a while. Nothing opens and nothing is missed until the person goes on.
+     *
+     * @param \stdClass $quiz
+     * @param \stdClass $user
+     * @param int $now
+     * @return bool false when there is nothing to pause, no pause left, or an attempt is running
+     */
+    public static function pause(\stdClass $quiz, \stdClass $user, int $now): bool {
+        self::current($quiz, $user, $now);
+        return (bool)self::locked($quiz->id, $user->id, function () use ($quiz, $user, $now) {
+            global $DB;
+            [$plan] = self::calculate($quiz, settings::from_quiz($quiz), $user, $now);
+            if (!$plan->row || $plan->is_paused() || !$plan->pauses_left() || !$plan->next() || $plan->next()->attemptid) {
+                return false;
+            }
+            $DB->update_record(self::PLAN, [
+                'id' => $plan->row->id,
+                'state' => plan::PAUSED,
+                'pausedsince' => $now,
+                'pausesused' => $plan->row->pausesused + 1,
+                'timemodified' => $now,
+            ]);
+            return true;
+        });
+    }
+
+    /**
+     * Go on after a pause.
+     *
+     * @param \stdClass $quiz
+     * @param \stdClass $user
+     * @param int $now
+     * @return bool false when the plan is not paused
+     */
+    public static function resume(\stdClass $quiz, \stdClass $user, int $now): bool {
+        return (bool)self::locked($quiz->id, $user->id, function () use ($quiz, $user, $now) {
+            $settings = settings::from_quiz($quiz);
+            [$plan] = self::calculate($quiz, $settings, $user, $now);
+            if (!$plan->is_paused()) {
+                return false;
+            }
+            $engine = self::engine($quiz, $plan->settings, $user);
+            $rounds = $engine->resume($plan->rounds, self::attempts($quiz->id, $user->id), (int)$plan->row->pausedsince, $now);
+            $plan->row->pausedsince = 0;
+            self::store(new plan($plan->settings, $rounds, $plan->row), $quiz->id, $user->id, $now);
+            return true;
+        });
+    }
+
+    /**
+     * Attempts that count: no previews, and none that Moodle has only prepared.
+     *
+     * @param int $quizid
+     * @param int $userid
+     * @return \stdClass[] by id, in their order
+     */
+    private static function attempts(int $quizid, int $userid): array {
+        global $DB;
+        return $DB->get_records_select(
+            'quiz_attempts',
+            'quiz = :quiz AND userid = :userid AND preview = 0 AND state <> :notstarted',
+            ['quiz' => $quizid, 'userid' => $userid, 'notstarted' => quiz_attempt::NOT_STARTED],
+            'attempt',
+            'id, state, timestart, timefinish, sumgrades',
+        );
+    }
+
+    /**
+     * The calculation for one person, with the say of other plugins.
+     *
+     * @param \stdClass $quiz
+     * @param settings $rules
+     * @param \stdClass $user
+     * @return engine
+     */
+    private static function engine(\stdClass $quiz, settings $rules, \stdClass $user): engine {
+        $adjust = function (int $number, ?float $fraction, int $days) use ($quiz, $user): int {
+            $hook = new \quizaccess_spaced\hook\before_next_round_planned($quiz->id, $user->id, $number, $fraction, $days);
+            \core\di::get(\core\hook\manager::class)->dispatch($hook);
+            return $hook->get_days();
+        };
+        $zone = new \DateTimeZone(\core_date::get_user_timezone($user));
+        return new engine($rules, new results($quiz, $user->id), $zone, (int)$quiz->spaced_timechanged, $adjust);
     }
 
     /**
@@ -73,32 +174,44 @@ final class planner {
      *
      * @param \stdClass $quiz
      * @param settings $settings
-     * @param int $userid
-     * @param \DateTimeZone $zone
+     * @param \stdClass $user
      * @param int $now
      * @return array the plan, and whether it differs from what is stored
      */
-    private static function calculate(
-        \stdClass $quiz,
-        settings $settings,
-        int $userid,
-        \DateTimeZone $zone,
-        int $now,
-    ): array {
+    private static function calculate(\stdClass $quiz, settings $settings, \stdClass $user, int $now): array {
         global $DB;
-        $row = $DB->get_record(self::PLAN, ['quizid' => $quiz->id, 'userid' => $userid]) ?: null;
+        $row = $DB->get_record(self::PLAN, ['quizid' => $quiz->id, 'userid' => $user->id]) ?: null;
         $stored = $row ? array_values($DB->get_records(self::ROUND, ['planid' => $row->id], 'number, id')) : [];
-        $attempts = $DB->get_records_select(
-            'quiz_attempts',
-            'quiz = :quiz AND userid = :userid AND preview = 0 AND state <> :notstarted',
-            ['quiz' => $quiz->id, 'userid' => $userid, 'notstarted' => quiz_attempt::NOT_STARTED],
-            'attempt',
-            'id, state, timestart, timefinish, sumgrades',
-        );
+        $attempts = self::attempts($quiz->id, $user->id);
         $rules = ($row ? settings::from_json($row->rules) : null) ?? $settings;
-        $engine = new engine($rules, new results($quiz, $userid), $zone, (int)$quiz->spaced_timechanged);
-        $rounds = $engine->advance($stored, $attempts, $now);
-        return [new plan($rules, $rounds, $row), self::differs($stored, $rounds)];
+        $paused = $row && $row->state === plan::PAUSED;
+        $rounds = $paused ? $stored : self::engine($quiz, $rules, $user)->advance($stored, $attempts, $now);
+        $extras = self::extras_used($rounds, $attempts, (int)$quiz->spaced_timechanged);
+        return [new plan($rules, $rounds, $row, $extras), !$paused && self::differs($stored, $rounds)];
+    }
+
+    /**
+     * Attempts after round 1 that belong to no round: only an extra practice attempt can have opened the gate for them.
+     *
+     * @param \stdClass[] $rounds
+     * @param \stdClass[] $attempts
+     * @param int $since attempts before this moment were free
+     * @return int
+     */
+    private static function extras_used(array $rounds, array $attempts, int $since): int {
+        $done = array_filter(array_column($rounds, 'timedone'));
+        if (!$done) {
+            return 0;
+        }
+        $from = max($since, (int)min($done));
+        $taken = array_column($rounds, 'attemptid', 'attemptid');
+        // An abandoned attempt inside of a round is a failed try of that round and costs nothing.
+        $inround = fn($attempt) => array_filter($rounds, fn($round) => $attempt->timestart >= $round->opens
+            && $attempt->timestart < ($round->timedone ?: ($round->closes ?: PHP_INT_MAX)));
+        return count(array_filter(
+            $attempts,
+            fn($attempt) => $attempt->timestart >= $from && !isset($taken[$attempt->id]) && !$inround($attempt),
+        ));
     }
 
     /**
@@ -141,6 +254,7 @@ final class planner {
             'userid' => $userid,
             'rules' => $plan->settings->to_json(),
             'timecreated' => $now,
+            'pausesused' => 0,
         ];
         $row->state = $plan->next() ? plan::ACTIVE : plan::DONE;
         $row->timemodified = $now;
@@ -162,7 +276,7 @@ final class planner {
         [$notin, $params] = $DB->get_in_or_equal($kept, SQL_PARAMS_NAMED, 'kept', false);
         $DB->delete_records_select(self::ROUND, "planid = :planid AND id $notin", $params + ['planid' => $row->id]);
         $transaction->allow_commit();
-        return new plan($plan->settings, $plan->rounds, $row);
+        return new plan($plan->settings, $plan->rounds, $row, $plan->extrasused);
     }
 
     /**
@@ -238,6 +352,10 @@ final class planner {
         foreach (self::plans($quizid, true) as $plan) {
             if ($everybody && $old = settings::from_json($plan->rules)) {
                 $DB->set_field(self::PLAN, 'rules', $settings->for_begun($old)->to_json(), ['id' => $plan->id]);
+            }
+            if ($plan->state === plan::PAUSED) {
+                // Its dates move anyway when the person goes on.
+                continue;
             }
             // Only the date of a round that nobody works on is thrown away. The engine gives a new one.
             $DB->delete_records_select(
