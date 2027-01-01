@@ -54,6 +54,13 @@ Feature: A quiz that comes back in rounds
     And I should see "Next: round 2 of 3 on"
     And I should see "Round 2 of 3 opens on"
     And "Re-attempt quiz" "button" should not exist
+    And I follow "My rounds"
+    And I should see "All rounds"
+    And I press "Pause my rounds"
+    And I should see "Your rounds are paused."
+    And I press "Go on"
+    And I should see "Your rounds go on."
+    And I should see "Pauses you have left: 1"
 
   Scenario: The plan needs enough attempts
     Given I am on the "Ohm & Kirchhoff" "quiz activity editing" page logged in as "lehrer"
@@ -62,3 +69,10 @@ Feature: A quiz that comes back in rounds
       | Attempts allowed           | 2   |
     And I press "Save and display"
     Then I should see "These rounds need attempts: 5. The quiz allows: 2."
+
+  Scenario: A teacher has no rounds of their own
+    Given I am on the "Ohm & Kirchhoff" "quiz activity editing" page logged in as "lehrer"
+    And I set the field "Spread over several rounds" to "Yes"
+    And I press "Save and display"
+    Then I should see "This quiz comes back in 5 rounds"
+    And "My rounds" "link" should not exist

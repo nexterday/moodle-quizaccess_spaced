@@ -29,6 +29,8 @@ final class verdict {
     public const OPEN = 'open';
     /** @var string The next round has a date and is not open yet. */
     public const WAIT = 'wait';
+    /** @var string The person has paused the plan. */
+    public const PAUSED = 'paused';
     /** @var string All rounds are over. */
     public const DONE = 'done';
 
@@ -40,6 +42,7 @@ final class verdict {
      * @param int $total number of rounds of the plan
      * @param int $opens when that round opens or has opened, 0 when there is no date
      * @param int $closes when it closes, 0 when it stays open
+     * @param bool $extra open for an extra practice attempt before that round
      */
     public function __construct(
         /** @var string One of the constants. */
@@ -52,6 +55,8 @@ final class verdict {
         public readonly int $opens = 0,
         /** @var int When it closes, 0 when it stays open. */
         public readonly int $closes = 0,
+        /** @var bool Open for an extra practice attempt before that round. */
+        public readonly bool $extra = false,
     ) {
     }
 }

@@ -1,0 +1,76 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template quizaccess_spaced/rounds
+
+    The own rounds in one quiz.
+
+    Context variables required for this template:
+    * panel - context of quizaccess_spaced/panel
+    * quizurl - page of the quiz
+    * hasearned, earned - what the rounds in time have earned, one sentence each
+    * hasrows, rows - number, date, state, until and why of each round
+    * pause - text, action, button, url, cmid and sesskey, or nothing
+
+    Example context (json):
+    {
+        "panel": {"hasline": false, "steps": [], "label": "", "sentence": "Next: round 2 of 3 on Wednesday, 3 March 2027.", "more": ""},
+        "quizurl": "https://example.com/mod/quiz/view.php?id=7",
+        "hasearned": true,
+        "earned": ["Rounds in time: 1", "2 more rounds in time, and one missed round is forgiven."],
+        "hasrows": true,
+        "rows": [
+            {"number": 1, "date": "Monday, 1 March 2027", "state": "Done", "until": "", "why": ""},
+            {"number": 2, "date": "Wednesday, 3 March 2027", "state": "Ahead", "until": "", "why": ""}
+        ],
+        "pause": {"text": "You can pause 2 times.", "action": "pause", "button": "Pause", "url": "#", "cmid": 7, "sesskey": "x"}
+    }
+}}
+<div class="spaced-page">
+    <div class="mb-4">{{#panel}}{{> quizaccess_spaced/panel}}{{/panel}}</div>
+    <p><a href="{{quizurl}}">{{#str}}backtoquiz, quizaccess_spaced{{/str}}</a></p>
+    {{#hasearned}}
+        <h3 class="h5 mt-4">{{#str}}rhythm, quizaccess_spaced{{/str}}</h3>
+        <ul class="list-unstyled">
+            {{#earned}}<li>{{.}}</li>{{/earned}}
+        </ul>
+    {{/hasearned}}
+    {{#hasrows}}
+        <h3 class="h5 mt-4">{{#str}}allrounds, quizaccess_spaced{{/str}}</h3>
+        <ol class="spaced-rounds list-unstyled">
+            {{#rows}}
+                <li class="spaced-round">
+                    <span class="spaced-round-number">{{#str}}roundnumber, quizaccess_spaced, {{number}}{{/str}}</span>
+                    <span class="spaced-round-state">{{state}}</span>
+                    <span class="spaced-round-date">{{date}}{{#until}}<br>{{until}}{{/until}}{{#why}}<br><span class="text-body-secondary">{{why}}</span>{{/why}}</span>
+                </li>
+            {{/rows}}
+        </ol>
+    {{/hasrows}}
+    {{#pause}}
+        <h3 class="h5 mt-4">{{#str}}pausetitle, quizaccess_spaced{{/str}}</h3>
+        <p>{{text}}</p>
+        {{#action}}
+            <form action="{{url}}" method="post">
+                <input type="hidden" name="id" value="{{cmid}}">
+                <input type="hidden" name="action" value="{{action}}">
+                <input type="hidden" name="sesskey" value="{{sesskey}}">
+                <button type="submit" class="btn btn-secondary">{{button}}</button>
+            </form>
+        {{/action}}
+    {{/pause}}
+</div>

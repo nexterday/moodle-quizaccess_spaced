@@ -22,10 +22,11 @@
     Context variables required for this template:
     * hasline - whether there is more than one round to draw
     * many - small dots without dates
-    * steps - state, grow (width of the way to this round), date, done
+    * steps - state, grow (width of the way to this round), date, done, forgiven
     * label - the whole line in words
     * sentence - what happens next
     * more - a second sentence, can be empty
+    * link - page with all rounds, can be empty
 
     Example context (json):
     {
@@ -38,7 +39,8 @@
         ],
         "label": "Round 1: done on 1 Mar. Round 2: open today. Round 3: about 10 Mar.",
         "sentence": "Round 2 of 3 is open until Tuesday, 9 March 2027.",
-        "more": ""
+        "more": "",
+        "link": "https://example.com/mod/quiz/accessrule/spaced/rounds.php?id=7"
     }
 }}
 <span class="spaced-panel">
@@ -46,7 +48,7 @@
         <span class="spaced-line{{#many}} spaced-line-many{{/many}}" role="img" aria-label="{{label}}">
             {{#steps}}
                 <span class="spaced-step spaced-step-{{state}}" style="flex-grow: {{grow}}">
-                    <span class="spaced-dot">{{#done}}<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 5"/></svg>{{/done}}</span>
+                    <span class="spaced-dot">{{#done}}<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 5"/></svg>{{/done}}{{#forgiven}}<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 9c2-4 4-4 5-1s3 3 5-1"/></svg>{{/forgiven}}</span>
                     <span class="spaced-when">{{date}}</span>
                 </span>
             {{/steps}}
@@ -54,4 +56,5 @@
     {{/hasline}}
     <span class="spaced-next">{{sentence}}</span>
     {{#more}}<span class="spaced-more">{{more}}</span>{{/more}}
+    {{#link}}<a href="{{link}}">{{#str}}myrounds, quizaccess_spaced{{/str}}</a>{{/link}}
 </span>

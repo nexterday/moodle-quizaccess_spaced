@@ -35,19 +35,35 @@ final class preset {
      */
     public static function all(): array {
         return [
-            'fresh' => [
-                'distances' => '2, 7, 21, 60',
-                'windowdays' => 7,
-            ],
+            'fresh' => ['distances' => '2, 7, 21, 60', 'windowdays' => 7] + self::defaults(),
             'exam' => [
                 'distances' => '5, 9, 11, 14',
                 'windowdays' => 5,
                 'startmode' => settings::START_EXAM,
-            ],
+                'adapt' => 'off',
+            ] + self::defaults(),
             'yearly' => [
                 'distances' => '365, 365, 365, 365',
                 'windowdays' => 30,
-            ],
+                'adapt' => 'off',
+                'milestone' => 0,
+                'pauses' => 0,
+            ] + self::defaults(),
+        ];
+    }
+
+    /**
+     * Values of everything beside the dates, unless a plan says otherwise. An own plan begins with them too.
+     *
+     * @return array
+     */
+    public static function defaults(): array {
+        return [
+            'adapt' => 'gentle',
+            'missed' => settings::MISSED_GOES_ON,
+            'milestone' => 3,
+            'reward' => 'forgive',
+            'pauses' => 2,
         ];
     }
 

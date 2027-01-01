@@ -27,6 +27,8 @@ namespace quizaccess_spaced\local;
 final class plan {
     /** @var string Rounds are coming or open. */
     public const ACTIVE = 'active';
+    /** @var string Stopped by the person for a while. */
+    public const PAUSED = 'paused';
     /** @var string All rounds are over. */
     public const DONE = 'done';
 
@@ -36,6 +38,7 @@ final class plan {
      * @param settings $settings rules that hold for this person
      * @param \stdClass[] $rounds rounds in their order, empty before the first attempt
      * @param \stdClass|null $row stored plan, null before the first attempt
+     * @param int $extrasused attempts made between two rounds
      */
     public function __construct(
         /** @var settings Rules that hold for this person. */
@@ -44,7 +47,45 @@ final class plan {
         public readonly array $rounds,
         /** @var \stdClass|null Stored plan. */
         public readonly ?\stdClass $row = null,
+        /** @var int Attempts made between two rounds. */
+        public readonly int $extrasused = 0,
     ) {
+    }
+
+    /**
+     * Whether the person has paused.
+     *
+     * @return bool
+     */
+    public function is_paused(): bool {
+        return $this->row && $this->row->state === self::PAUSED;
+    }
+
+    /**
+     * How often the person may still pause.
+     *
+     * @return int
+     */
+    public function pauses_left(): int {
+        return max(0, $this->settings->pauses - (int)($this->row->pausesused ?? 0));
+    }
+
+    /**
+     * What the rounds so far have earned.
+     *
+     * @return rhythm
+     */
+    public function rhythm(): rhythm {
+        return rhythm::of(array_map(fn($round) => clone($round), $this->rounds), $this->settings);
+    }
+
+    /**
+     * Extra practice attempts that are earned and not used.
+     *
+     * @return int
+     */
+    public function extras_left(): int {
+        return max(0, $this->rhythm()->extras - $this->extrasused);
     }
 
     /**
@@ -71,8 +112,16 @@ final class plan {
         if (!$next = $this->next()) {
             return new verdict(verdict::DONE, $total, $total);
         }
-        $state = $now < $next->opens ? verdict::WAIT : verdict::OPEN;
-        return new verdict($state, (int)$next->number, $total, (int)$next->opens, (int)$next->closes);
+        $extra = false;
+        if ($this->is_paused()) {
+            $state = verdict::PAUSED;
+        } else if ($now >= $next->opens) {
+            $state = verdict::OPEN;
+        } else {
+            $extra = $this->extras_left() > 0;
+            $state = $extra ? verdict::OPEN : verdict::WAIT;
+        }
+        return new verdict($state, (int)$next->number, $total, (int)$next->opens, (int)$next->closes, $extra);
     }
 
     /**

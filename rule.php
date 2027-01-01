@@ -89,6 +89,9 @@ class quizaccess_spaced extends access_rule_base {
         if ($verdict->state === verdict::DONE) {
             return get_string('alldone', 'quizaccess_spaced', $verdict->total);
         }
+        if ($verdict->state === verdict::PAUSED) {
+            return get_string('ispaused', 'quizaccess_spaced');
+        }
         $a = (object)[
             'round' => $verdict->round,
             'total' => $verdict->total,
@@ -113,7 +116,8 @@ class quizaccess_spaced extends access_rule_base {
         if (!$this->takes_part()) {
             return $this->description_for_staff();
         }
-        $panel = new panel($this->plan(), $this->timenow, core_date::get_user_timezone_object());
+        $link = new moodle_url('/mod/quiz/accessrule/spaced/rounds.php', ['id' => $this->quizobj->get_cmid()]);
+        $panel = new panel($this->plan(), $this->timenow, core_date::get_user_timezone_object(), $link);
         if (WS_SERVER) {
             return $panel->sentence();
         }
@@ -223,6 +227,26 @@ class quizaccess_spaced extends access_rule_base {
         $mform->setDefault('spaced_windowdays', 0);
         $mform->hideIf('spaced_windowdays', 'spaced_preset', 'neq', preset::OWN);
 
+        $menus = [
+            'adapt' => settings::ADAPT,
+            'missed' => settings::missed_options(),
+            'milestone' => [0, 2, 3, 4, 5, 10],
+            'reward' => settings::REWARD,
+            'pauses' => [0, 1, 2, 3, 5, 10],
+        ];
+        foreach ($menus as $field => $options) {
+            $names = [];
+            foreach ($options as $option) {
+                $names[$option] = is_int($option) && $option ? $option : $text($field . '_' . $option);
+            }
+            $mform->addElement('select', "spaced_$field", $text($field), $names);
+            $mform->addHelpButton("spaced_$field", $field, 'quizaccess_spaced');
+            $mform->setDefault("spaced_$field", preset::defaults()[$field]);
+            $mform->setAdvanced("spaced_$field");
+            $mform->hideIf("spaced_$field", 'spaced_preset', 'neq', preset::OWN);
+        }
+        $mform->hideIf('spaced_reward', 'spaced_milestone', 'eq', 0);
+
         $starts = [];
         foreach (settings::starts() as $start) {
             $starts[$start] = $text('start_' . $start);
@@ -241,7 +265,7 @@ class quizaccess_spaced extends access_rule_base {
         $mform->addElement('date_selector', 'spaced_examdate', $text('examdate'));
         $mform->hideIf('spaced_examdate', 'spaced_preset', 'neq', 'exam');
 
-        $fields = ['preset', 'distances', 'windowdays', 'startmode', 'startdate', 'examdate'];
+        $fields = array_merge(['preset', 'distances', 'windowdays', 'startmode', 'startdate', 'examdate'], array_keys($menus));
         $quizid = (int)($quizform->get_instance() ?: 0);
         if ($quizid && $active = planner::count_active($quizid)) {
             $mform->addElement('advcheckbox', 'spaced_everybody', $text('everybody'), $text('everybody_label', $active));
@@ -257,7 +281,7 @@ class quizaccess_spaced extends access_rule_base {
      * Turn the fields of the form into the values that are stored. A preset wins over the fields it hides.
      *
      * @param array $data
-     * @return array preset, distances, windowdays, startmode and startdate, not checked yet
+     * @return array field => value, not checked yet
      */
     private static function values(array $data): array {
         $name = (string)($data['spaced_preset'] ?? preset::OWN);
@@ -268,6 +292,9 @@ class quizaccess_spaced extends access_rule_base {
             'windowdays' => $data['spaced_windowdays'] ?? 0,
             'startmode' => (string)($data['spaced_startmode'] ?? settings::START_ATTEMPT),
         ];
+        foreach (preset::defaults() as $field => $default) {
+            $values[$field] ??= $data["spaced_$field"] ?? $default;
+        }
         $exam = isset($preset['startmode']) && $preset['startmode'] === settings::START_EXAM;
         // Only the form knows the second field, a restored or generated quiz has one date.
         $values['startdate'] = (int)($exam && isset($data['spaced_examdate'])
@@ -287,7 +314,7 @@ class quizaccess_spaced extends access_rule_base {
             'window' => $values['windowdays'],
             'start' => $values['startmode'],
             'date' => $values['startdate'],
-        ]);
+        ] + $values);
     }
 
     #[\Override]
@@ -324,7 +351,12 @@ class quizaccess_spaced extends access_rule_base {
             return;
         }
         $old = $DB->get_record('quizaccess_spaced', ['quizid' => $quiz->id]) ?: null;
-        $values = self::values((array)$quiz);
+        // A field that is missing keeps its stored value.
+        $stored = [];
+        foreach ($old ? (array)$old : [] as $field => $value) {
+            $stored["spaced_$field"] = $value;
+        }
+        $values = self::values((array)$quiz + (isset($quiz->spaced_distances) ? ['spaced_preset' => preset::OWN] : []) + $stored);
         $settings = $quiz->spaced_enabled ? self::check($values) : null;
         $now = \core\di::get(\core\clock::class)->time();
         if (!$settings) {
@@ -342,6 +374,11 @@ class quizaccess_spaced extends access_rule_base {
             'windowdays' => $settings->window,
             'startmode' => $settings->start,
             'startdate' => $settings->date,
+            'adapt' => $settings->adapt,
+            'missed' => $settings->missed,
+            'milestone' => $settings->milestone,
+            'reward' => $settings->reward,
+            'pauses' => $settings->pauses,
             'timemodified' => $now,
         ];
         $wasoff = !$old || !$old->enabled;
@@ -354,7 +391,7 @@ class quizaccess_spaced extends access_rule_base {
         }
         $row->id = $old->id;
         $DB->update_record('quizaccess_spaced', $row);
-        $fields = ['distances', 'windowdays', 'startmode', 'startdate'];
+        $fields = ['distances', 'windowdays', 'startmode', 'startdate', ...array_keys(preset::defaults())];
         $everybody = !empty($quiz->spaced_everybody);
         if ($wasoff || $everybody || array_diff_assoc(array_intersect_key((array)$row, array_flip($fields)), (array)$old)) {
             planner::rules_changed($quiz->id, $settings, $everybody, $wasoff);
@@ -379,12 +416,22 @@ class quizaccess_spaced extends access_rule_base {
              COALESCE(spaced.startmode, :spacedstart) AS spaced_startmode,
              COALESCE(spaced.startdate, 0) AS spaced_startdate,
              COALESCE(spaced.startdate, 0) AS spaced_examdate,
+             COALESCE(spaced.adapt, :spacedadapt) AS spaced_adapt,
+             COALESCE(spaced.missed, :spacedmissed) AS spaced_missed,
+             COALESCE(spaced.milestone, :spacedmilestone) AS spaced_milestone,
+             COALESCE(spaced.reward, :spacedreward) AS spaced_reward,
+             COALESCE(spaced.pauses, :spacedpauses) AS spaced_pauses,
              COALESCE(spaced.timechanged, 0) AS spaced_timechanged',
             'LEFT JOIN {quizaccess_spaced} spaced ON spaced.quizid = quiz.id',
             [
                 'spacedpreset' => array_key_first(preset::all()),
                 'spaceddefault' => schedule::DEFAULT,
                 'spacedstart' => settings::START_ATTEMPT,
+                'spacedadapt' => preset::defaults()['adapt'],
+                'spacedmissed' => preset::defaults()['missed'],
+                'spacedmilestone' => preset::defaults()['milestone'],
+                'spacedreward' => preset::defaults()['reward'],
+                'spacedpauses' => preset::defaults()['pauses'],
             ],
         ];
     }

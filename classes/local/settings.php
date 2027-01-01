@@ -36,8 +36,20 @@ final class settings {
     public const START_DATE = 'date';
     /** @var string The same days for everybody, counted back from an exam. */
     public const START_EXAM = 'exam';
+    /** @var string[] How much a result moves the next round. */
+    public const ADAPT = ['off', 'gentle', 'strong'];
+    /** @var string A missed round changes nothing else. */
+    public const MISSED_GOES_ON = 'go';
+    /** @var string After a missed round the next one comes in half the time. */
+    public const MISSED_SOONER = 'sooner';
+    /** @var string A missed round takes one off on the way to the next milestone. */
+    public const MISSED_COUNTS = 'counts';
+    /** @var string[] What a milestone earns. */
+    public const REWARD = ['forgive', 'extra', 'both'];
     /** @var int Days between the last round and the exam. */
     public const EXAM_LEAD = 2;
+    /** @var int Pauses a teacher can allow at most. */
+    public const MAX_PAUSES = 20;
     /** @var int Version of the stored form. */
     private const VERSION = 1;
 
@@ -48,6 +60,11 @@ final class settings {
      * @param int $window days a round stays open, 0 until it is done
      * @param string $start one of the START constants
      * @param int $date day of round 1 or of the exam
+     * @param string $adapt one of ADAPT
+     * @param string $missed one of the MISSED constants
+     * @param int $milestone rounds in time for a reward, 0 for none
+     * @param string $reward one of REWARD
+     * @param int $pauses how often a person may pause
      */
     private function __construct(
         /** @var int[] Days between the rounds. */
@@ -58,6 +75,16 @@ final class settings {
         public readonly string $start,
         /** @var int Day of round 1 or of the exam. */
         public readonly int $date,
+        /** @var string How much a result moves the next round. */
+        public readonly string $adapt,
+        /** @var string What a missed round means. */
+        public readonly string $missed,
+        /** @var int Rounds in time for a reward, 0 for none. */
+        public readonly int $milestone,
+        /** @var string What a milestone earns. */
+        public readonly string $reward,
+        /** @var int How often a person may pause. */
+        public readonly int $pauses,
     ) {
     }
 
@@ -66,7 +93,7 @@ final class settings {
      *
      * Everything is checked here, because a backup file can be edited by hand.
      *
-     * @param array $values distances as text, window, start, date
+     * @param array $values distances as text, window, start, date, adapt, missed, milestone, reward, pauses
      * @return self|null null without readable distances or without a needed date
      */
     public static function from_values(array $values): ?self {
@@ -81,7 +108,18 @@ final class settings {
             return null;
         }
         $window = min(schedule::MAX_DAYS, max(0, (int)($values['window'] ?? 0)));
-        return new self($distances, $window, $start, $date);
+        $one = fn(string $key, array $allowed) => in_array($values[$key] ?? '', $allowed, true) ? $values[$key] : $allowed[0];
+        return new self(
+            $distances,
+            $window,
+            $start,
+            $date,
+            $one('adapt', self::ADAPT),
+            $one('missed', self::missed_options()),
+            min(schedule::MAX_DISTANCES, max(0, (int)($values['milestone'] ?? 0))),
+            $one('reward', self::REWARD),
+            min(self::MAX_PAUSES, max(0, (int)($values['pauses'] ?? 0))),
+        );
     }
 
     /**
@@ -96,6 +134,11 @@ final class settings {
             'window' => $quiz->spaced_windowdays,
             'start' => $quiz->spaced_startmode,
             'date' => $quiz->spaced_startdate,
+            'adapt' => $quiz->spaced_adapt,
+            'missed' => $quiz->spaced_missed,
+            'milestone' => $quiz->spaced_milestone,
+            'reward' => $quiz->spaced_reward,
+            'pauses' => $quiz->spaced_pauses,
         ]);
     }
 
@@ -119,7 +162,8 @@ final class settings {
      */
     public function for_begun(self $old): self {
         $keep = !($this->is_fixed() && $old->is_fixed());
-        return new self($this->distances, $this->window, $keep ? $old->start : $this->start, $keep ? $old->date : $this->date);
+        $values = json_decode($this->to_json(), true);
+        return self::from_values($keep ? ['start' => $old->start, 'date' => $old->date] + $values : $values);
     }
 
     /**
@@ -134,6 +178,11 @@ final class settings {
             'window' => $this->window,
             'start' => $this->start,
             'date' => $this->date,
+            'adapt' => $this->adapt,
+            'missed' => $this->missed,
+            'milestone' => $this->milestone,
+            'reward' => $this->reward,
+            'pauses' => $this->pauses,
         ], JSON_THROW_ON_ERROR);
     }
 
@@ -147,6 +196,47 @@ final class settings {
     }
 
     /**
+     * All meanings of a missed round.
+     *
+     * @return string[]
+     */
+    public static function missed_options(): array {
+        return [self::MISSED_GOES_ON, self::MISSED_SOONER, self::MISSED_COUNTS];
+    }
+
+    /**
+     * Whether a milestone forgives a missed round.
+     *
+     * @return bool
+     */
+    public function rewards_forgiveness(): bool {
+        return $this->milestone > 0 && $this->reward !== 'extra';
+    }
+
+    /**
+     * Whether a milestone earns an extra practice attempt.
+     *
+     * @return bool
+     */
+    public function rewards_extra(): bool {
+        return $this->milestone > 0 && $this->reward !== 'forgive';
+    }
+
+    /**
+     * How the result of a round changes the way to the next one.
+     *
+     * @param float|null $fraction from 0 to 1, null when the person may not know it
+     * @return int percent of the planned days
+     */
+    public function pace(?float $fraction): int {
+        if ($fraction === null || $this->adapt === 'off' || $this->is_fixed()) {
+            return 100;
+        }
+        $change = $this->adapt === 'strong' ? 50 : 25;
+        return 100 + ($fraction >= 0.8 ? $change : ($fraction < 0.5 ? -$change : 0));
+    }
+
+    /**
      * Number of rounds: the first one and one after each distance.
      *
      * @return int
@@ -156,12 +246,12 @@ final class settings {
     }
 
     /**
-     * Attempts a person needs for the whole plan.
+     * Attempts a person needs for the whole plan, with every extra attempt that can be earned before the last round.
      *
      * @return int
      */
     public function attempts_needed(): int {
-        return $this->total();
+        return $this->total() + ($this->rewards_extra() ? intdiv($this->total() - 1, $this->milestone) : 0);
     }
 
     /**
