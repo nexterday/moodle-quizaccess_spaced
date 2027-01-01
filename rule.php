@@ -256,6 +256,13 @@ class quizaccess_spaced extends access_rule_base {
         $mform->setDefault('spaced_startmode', settings::START_ATTEMPT);
         $mform->hideIf('spaced_startmode', 'spaced_preset', 'eq', 'exam');
 
+        foreach (['messages', 'calendar'] as $field) {
+            $mform->addElement('selectyesno', "spaced_$field", $text($field));
+            $mform->addHelpButton("spaced_$field", $field, 'quizaccess_spaced');
+            $mform->setDefault("spaced_$field", 1);
+            $mform->setAdvanced("spaced_$field");
+        }
+
         // Two fields for one date: a field can only be hidden by one reason at a time, and the preset decides too.
         $mform->addElement('date_selector', 'spaced_startdate', $text('startdate'));
         $mform->addHelpButton('spaced_startdate', 'startdate', 'quizaccess_spaced');
@@ -265,7 +272,8 @@ class quizaccess_spaced extends access_rule_base {
         $mform->addElement('date_selector', 'spaced_examdate', $text('examdate'));
         $mform->hideIf('spaced_examdate', 'spaced_preset', 'neq', 'exam');
 
-        $fields = array_merge(['preset', 'distances', 'windowdays', 'startmode', 'startdate', 'examdate'], array_keys($menus));
+        $fields = ['preset', 'distances', 'windowdays', 'startmode', 'startdate', 'examdate', 'messages', 'calendar'];
+        array_push($fields, ...array_keys($menus));
         $quizid = (int)($quizform->get_instance() ?: 0);
         if ($quizid && $active = planner::count_active($quizid)) {
             $mform->addElement('advcheckbox', 'spaced_everybody', $text('everybody'), $text('everybody_label', $active));
@@ -379,6 +387,8 @@ class quizaccess_spaced extends access_rule_base {
             'milestone' => $settings->milestone,
             'reward' => $settings->reward,
             'pauses' => $settings->pauses,
+            'messages' => (int)($quiz->spaced_messages ?? $old->messages ?? 1),
+            'calendar' => (int)($quiz->spaced_calendar ?? $old->calendar ?? 1),
             'timemodified' => $now,
         ];
         $wasoff = !$old || !$old->enabled;
@@ -421,6 +431,8 @@ class quizaccess_spaced extends access_rule_base {
              COALESCE(spaced.milestone, :spacedmilestone) AS spaced_milestone,
              COALESCE(spaced.reward, :spacedreward) AS spaced_reward,
              COALESCE(spaced.pauses, :spacedpauses) AS spaced_pauses,
+             COALESCE(spaced.messages, 1) AS spaced_messages,
+             COALESCE(spaced.calendar, 1) AS spaced_calendar,
              COALESCE(spaced.timechanged, 0) AS spaced_timechanged',
             'LEFT JOIN {quizaccess_spaced} spaced ON spaced.quizid = quiz.id',
             [

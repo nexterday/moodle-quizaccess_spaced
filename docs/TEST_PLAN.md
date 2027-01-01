@@ -80,6 +80,20 @@ Use *Own plan*. The fields for this part are under *Show more*.
 - [ ] TP-50 Open *My rounds* in two windows, pause in one, then press the button in the other. It says that nothing was changed.
 - [ ] TP-51 `teacher` opens the address of *My rounds*: no permission.
 
+## Messages, calendar and overview
+
+Cron has to run. Both tasks run every ten minutes.
+
+- [ ] TP-60 Round 2 of `mira` opens at midnight. At 7:00 her time one message arrives, not during the night. On the last day a second one, if
+  she has not done it.
+- [ ] TP-61 Two quizzes open on the same day: one message that names both and leads to *My quiz rounds*.
+- [ ] TP-62 Hide the quiz, suspend `mira` in the course, or let her pause: no message.
+- [ ] TP-63 The calendar of `mira` shows the day of the next round. It moves with a pause and goes when the round is done.
+- [ ] TP-64 *My quiz rounds* in her profile: open rounds first, then the next ones, then finished plans. A hidden quiz is missing.
+- [ ] TP-65 Another person opens the profile of `mira`: no link to her rounds.
+- [ ] TP-66 *My rounds* shows the result of each round. Hide the marks in the review options: no results.
+- [ ] TP-67 Choose German for `mira` while the site speaks English: message, date and calendar entry follow her language where it is translated.
+
 ## The line on the quiz page
 
 - [ ] TP-30 Look at the page with an open, a waiting, a passed and a finished round at 390 and 1366 pixels, light and dark.

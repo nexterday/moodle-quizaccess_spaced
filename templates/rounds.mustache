@@ -21,20 +21,21 @@
 
     Context variables required for this template:
     * panel - context of quizaccess_spaced/panel
-    * quizurl - page of the quiz
+    * quizurl, overviewurl - page of the quiz and of all rounds
     * hasearned, earned - what the rounds in time have earned, one sentence each
-    * hasrows, rows - number, date, state, until and why of each round
+    * hasrows, rows - number, date, state, until, why, hasresult and percent of each round
     * pause - text, action, button, url, cmid and sesskey, or nothing
 
     Example context (json):
     {
         "panel": {"hasline": false, "steps": [], "label": "", "sentence": "Next: round 2 of 3 on Wednesday, 3 March 2027.", "more": ""},
         "quizurl": "https://example.com/mod/quiz/view.php?id=7",
+        "overviewurl": "https://example.com/mod/quiz/accessrule/spaced/overview.php",
         "hasearned": true,
         "earned": ["Rounds in time: 1", "2 more rounds in time, and one missed round is forgiven."],
         "hasrows": true,
         "rows": [
-            {"number": 1, "date": "Monday, 1 March 2027", "state": "Done", "until": "", "why": ""},
+            {"number": 1, "date": "Monday, 1 March 2027", "state": "Done", "until": "", "why": "", "hasresult": true, "percent": 80},
             {"number": 2, "date": "Wednesday, 3 March 2027", "state": "Ahead", "until": "", "why": ""}
         ],
         "pause": {"text": "You can pause 2 times.", "action": "pause", "button": "Pause", "url": "#", "cmid": 7, "sesskey": "x"}
@@ -42,7 +43,10 @@
 }}
 <div class="spaced-page">
     <div class="mb-4">{{#panel}}{{> quizaccess_spaced/panel}}{{/panel}}</div>
-    <p><a href="{{quizurl}}">{{#str}}backtoquiz, quizaccess_spaced{{/str}}</a></p>
+    <p>
+        <a href="{{quizurl}}">{{#str}}backtoquiz, quizaccess_spaced{{/str}}</a><br>
+        <a href="{{overviewurl}}">{{#str}}overviewlink, quizaccess_spaced{{/str}}</a>
+    </p>
     {{#hasearned}}
         <h3 class="h5 mt-4">{{#str}}rhythm, quizaccess_spaced{{/str}}</h3>
         <ul class="list-unstyled">
@@ -56,7 +60,7 @@
                 <li class="spaced-round">
                     <span class="spaced-round-number">{{#str}}roundnumber, quizaccess_spaced, {{number}}{{/str}}</span>
                     <span class="spaced-round-state">{{state}}</span>
-                    <span class="spaced-round-date">{{date}}{{#until}}<br>{{until}}{{/until}}{{#why}}<br><span class="text-body-secondary">{{why}}</span>{{/why}}</span>
+                    <span class="spaced-round-date">{{date}}{{#hasresult}}<span class="spaced-result"><span class="spaced-result-track" aria-hidden="true"><span class="spaced-result-bar" style="width: {{percent}}%"></span></span>{{percent}} %</span>{{/hasresult}}{{#until}}<br>{{until}}{{/until}}{{#why}}<br><span class="text-body-secondary">{{why}}</span>{{/why}}</span>
                 </li>
             {{/rows}}
         </ol>

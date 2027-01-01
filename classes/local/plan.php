@@ -39,6 +39,7 @@ final class plan {
      * @param \stdClass[] $rounds rounds in their order, empty before the first attempt
      * @param \stdClass|null $row stored plan, null before the first attempt
      * @param int $extrasused attempts made between two rounds
+     * @param int $minutes how long the last round took, 0 when that says nothing
      */
     public function __construct(
         /** @var settings Rules that hold for this person. */
@@ -49,6 +50,8 @@ final class plan {
         public readonly ?\stdClass $row = null,
         /** @var int Attempts made between two rounds. */
         public readonly int $extrasused = 0,
+        /** @var int How long the last round took. */
+        public readonly int $minutes = 0,
     ) {
     }
 

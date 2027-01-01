@@ -187,7 +187,8 @@ final class planner {
         $paused = $row && $row->state === plan::PAUSED;
         $rounds = $paused ? $stored : self::engine($quiz, $rules, $user)->advance($stored, $attempts, $now);
         $extras = self::extras_used($rounds, $attempts, (int)$quiz->spaced_timechanged);
-        return [new plan($rules, $rounds, $row, $extras), !$paused && self::differs($stored, $rounds)];
+        $plan = new plan($rules, $rounds, $row, $extras, self::minutes($rounds, $attempts));
+        return [$plan, !$paused && self::differs($stored, $rounds)];
     }
 
     /**
@@ -212,6 +213,46 @@ final class planner {
             $attempts,
             fn($attempt) => $attempt->timestart >= $from && !isset($taken[$attempt->id]) && !$inround($attempt),
         ));
+    }
+
+    /**
+     * How long the last round took.
+     *
+     * @param \stdClass[] $rounds
+     * @param \stdClass[] $attempts
+     * @return int minutes, 0 when unknown or when the attempt was left open for hours
+     */
+    private static function minutes(array $rounds, array $attempts): int {
+        foreach (array_reverse($rounds) as $round) {
+            $attempt = $round->state === engine::DONE ? $attempts[$round->attemptid] ?? null : null;
+            if ($attempt) {
+                $seconds = $attempt->timefinish - $attempt->timestart;
+                return $seconds > 0 && $seconds <= 2 * HOURSECS ? (int)ceil($seconds / MINSECS) : 0;
+            }
+        }
+        return 0;
+    }
+
+    /**
+     * Results of the rounds as far as the person may see them now.
+     *
+     * @param \stdClass $quiz
+     * @param int $userid
+     * @param plan $plan
+     * @return float[] number of the round => part of the marks from 0 to 1
+     */
+    public static function results(\stdClass $quiz, int $userid, plan $plan): array {
+        $attempts = self::attempts($quiz->id, $userid);
+        $results = new results($quiz, $userid);
+        $list = [];
+        foreach ($plan->rounds as $round) {
+            $attempt = $attempts[$round->attemptid ?? 0] ?? null;
+            $fraction = $attempt ? $results->fraction($attempt) : null;
+            if ($fraction !== null) {
+                $list[$round->number] = $fraction;
+            }
+        }
+        return $list;
     }
 
     /**
@@ -276,7 +317,7 @@ final class planner {
         [$notin, $params] = $DB->get_in_or_equal($kept, SQL_PARAMS_NAMED, 'kept', false);
         $DB->delete_records_select(self::ROUND, "planid = :planid AND id $notin", $params + ['planid' => $row->id]);
         $transaction->allow_commit();
-        return new plan($plan->settings, $plan->rounds, $row, $plan->extrasused);
+        return new plan($plan->settings, $plan->rounds, $row, $plan->extrasused, $plan->minutes);
     }
 
     /**
