@@ -105,6 +105,9 @@ final class panel implements renderable, templatable {
         if ($this->now < $next->opens && (int)$next->pace && (int)$next->pace !== 100) {
             return get_string($next->pace < 100 ? 'pacesooner' : 'pacelater', 'quizaccess_spaced');
         }
+        if ($this->now >= $next->opens && !$next->attemptid && $this->plan->minutes) {
+            return get_string('panelminutes', 'quizaccess_spaced', $this->plan->minutes);
+        }
         return '';
     }
 

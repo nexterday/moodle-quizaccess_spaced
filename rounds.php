@@ -63,7 +63,9 @@ $PAGE->set_heading($course->fullname);
 $PAGE->navbar->add(get_string('myrounds', 'quizaccess_spaced'));
 $PAGE->activityheader->disable();
 
-$page = new rounds_page(planner::current($quiz, $USER, $now), $now, core_date::get_user_timezone_object(), $cm->id);
+$plan = planner::current($quiz, $USER, $now);
+$results = planner::results($quiz, $USER->id, $plan);
+$page = new rounds_page($plan, $now, core_date::get_user_timezone_object(), $cm->id, $results);
 echo $OUTPUT->header();
 echo $OUTPUT->heading(get_string('myrounds', 'quizaccess_spaced'));
 echo $OUTPUT->render_from_template('quizaccess_spaced/rounds', $page->export_for_template($OUTPUT));

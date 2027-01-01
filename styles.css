@@ -202,3 +202,30 @@
         grid-column: 2;
     }
 }
+
+.spaced-card {
+    padding: 1rem 0;
+    border-bottom: 1px solid var(--bs-border-color);
+}
+
+/* The result as a bar and as a number. The number carries the meaning. */
+.spaced-result {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    max-width: 16rem;
+}
+
+.spaced-result-track {
+    flex: 1;
+    height: 0.375rem;
+    border-radius: 0.1875rem;
+    background: var(--bs-secondary-bg);
+}
+
+.spaced-result-bar {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--bs-primary);
+}

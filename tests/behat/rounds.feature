@@ -61,6 +61,12 @@ Feature: A quiz that comes back in rounds
     And I press "Go on"
     And I should see "Your rounds go on."
     And I should see "Pauses you have left: 1"
+    And I should see "100 %"
+    And I follow "All my quiz rounds"
+    And I should see "Circuits A & B"
+    And I should see "Next: round 2 of 3 on"
+    And I am on the "mira" "user > profile" page
+    And I should see "My quiz rounds"
 
   Scenario: The plan needs enough attempts
     Given I am on the "Ohm & Kirchhoff" "quiz activity editing" page logged in as "lehrer"

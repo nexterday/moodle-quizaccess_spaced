@@ -38,6 +38,7 @@ final class rounds_page implements renderable, templatable {
      * @param int $now
      * @param \DateTimeZone $zone
      * @param int $cmid
+     * @param float[] $results number of the round => result that the person may see
      */
     public function __construct(
         /** @var plan The plan. */
@@ -48,6 +49,8 @@ final class rounds_page implements renderable, templatable {
         private readonly \DateTimeZone $zone,
         /** @var int Course module of the quiz. */
         private readonly int $cmid,
+        /** @var float[] Results that the person may see. */
+        private readonly array $results = [],
     ) {
     }
 
@@ -88,8 +91,11 @@ final class rounds_page implements renderable, templatable {
             $open = $round->state === engine::NEXT && $this->now >= $round->opens && !$this->plan->is_paused();
             $state = $round->state === engine::NEXT ? ($open ? 'now' : 'ahead') : $round->state;
             $pace = $round->state === engine::NEXT ? (int)$round->pace : 100;
+            $percent = isset($this->results[$round->number]) ? (int)round($this->results[$round->number] * 100) : null;
             $rows[] = [
                 'number' => (int)$round->number,
+                'hasresult' => $percent !== null,
+                'percent' => $percent,
                 'date' => $round->state === engine::SKIPPED ? '' : userdate($round->timedone ?: $round->opens, $format),
                 'state' => get_string('state_' . $state, 'quizaccess_spaced'),
                 'until' => $open && $round->closes
@@ -101,6 +107,7 @@ final class rounds_page implements renderable, templatable {
         foreach ($this->plan->is_paused() ? [] : $this->plan->forecast($this->zone, $this->now) as $number => $time) {
             $rows[] = [
                 'number' => $number,
+                'hasresult' => false,
                 'date' => $this->plan->settings->is_fixed()
                     ? userdate($time, $format) : get_string('about', 'quizaccess_spaced', userdate($time, $format)),
                 'state' => get_string('state_ahead', 'quizaccess_spaced'),
@@ -146,6 +153,7 @@ final class rounds_page implements renderable, templatable {
         return [
             'panel' => (new panel($this->plan, $this->now, $this->zone))->export_for_template($output),
             'quizurl' => (new \moodle_url('/mod/quiz/view.php', ['id' => $this->cmid]))->out(false),
+            'overviewurl' => (new \moodle_url('/mod/quiz/accessrule/spaced/overview.php'))->out(false),
             'hasearned' => (bool)$earned,
             'earned' => $earned,
             'hasrows' => (bool)$this->plan->rounds,

@@ -13,6 +13,9 @@ Format after [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Rounds in time earn something: a missed round is forgiven, or the quiz opens once more for practice.
 - Students can pause their rounds, as often as the teacher allows.
 - The page "My rounds" lists all rounds with their dates.
+- One message when a round opens and one on its last day, for all quizzes together and never at night.
+- The next round stands in the calendar of each person.
+- "My quiz rounds" lists the rounds of a person over all courses, and "My rounds" shows the results, as far as they may be seen.
 - Other plugins can choose the distance to the next round through a hook.
 - The quiz page shows all rounds as a line with their dates.
 - Changed settings hold for people who have not begun, and on request for everybody.

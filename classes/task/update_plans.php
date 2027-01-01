@@ -16,6 +16,7 @@
 
 namespace quizaccess_spaced\task;
 
+use quizaccess_spaced\local\calendar;
 use quizaccess_spaced\local\sweep;
 
 /**
@@ -36,5 +37,6 @@ final class update_plans extends \core\task\scheduled_task {
     public function execute() {
         $count = (new sweep(\core\di::get(\core\clock::class)->time()))->run();
         mtrace("Plans looked at: $count");
+        mtrace('Calendar entries changed: ' . calendar::update());
     }
 }
