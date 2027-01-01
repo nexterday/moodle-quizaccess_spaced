@@ -68,7 +68,8 @@ final class messenger {
                   JOIN {quizaccess_spaced_plan} p ON p.id = r.planid AND p.state = :active
                   JOIN {quizaccess_spaced} s ON s.quizid = p.quizid AND s.enabled = 1 AND s.messages = 1
                   JOIN {user} u ON u.id = p.userid AND u.deleted = 0 AND u.suspended = 0
-                 WHERE r.state = :next AND r.attemptid IS NULL AND r.opens <= :now1
+                 WHERE " . exemption::sql_not_exempt('p.quizid', 'p.userid') . " AND r.state = :next AND r.attemptid IS NULL
+                       AND r.opens <= :now1
                        AND (r.closes = 0 OR r.closes > :now2)
                        AND (r.toldopen = 0
                             OR (r.toldclose = 0 AND r.closes > 0 AND r.closes <= :soon AND r.toldopen <= :before))

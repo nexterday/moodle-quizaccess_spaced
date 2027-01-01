@@ -134,6 +134,68 @@ final class planner {
     }
 
     /**
+     * Open the next round of somebody before its day.
+     *
+     * @param \stdClass $quiz
+     * @param \context_module $context
+     * @param \stdClass $user
+     * @param int $now
+     * @return bool false when no round is waiting
+     */
+    public static function open_now(\stdClass $quiz, \context_module $context, \stdClass $user, int $now): bool {
+        $quiz = quiz_update_effective_access(clone($quiz), $user->id);
+        self::current($quiz, $user, $now);
+        $roundid = self::locked($quiz->id, $user->id, function () use ($quiz, $user, $now) {
+            global $DB;
+            [$plan] = self::calculate($quiz, settings::from_quiz($quiz), $user, $now);
+            $next = $plan->next();
+            if (!$next || empty($next->id) || $plan->is_paused() || $next->opens <= $now) {
+                return 0;
+            }
+            // It closes on its old day, so the person gets more time and not less.
+            $DB->update_record(self::ROUND, ['id' => $next->id, 'opens' => $now, 'toldopen' => 0]);
+            return $next->id;
+        });
+        if (!$roundid) {
+            return false;
+        }
+        \quizaccess_spaced\event\round_opened::create([
+            'context' => $context,
+            'objectid' => $roundid,
+            'relateduserid' => $user->id,
+            'other' => ['quizid' => $quiz->id, 'groupid' => 0],
+        ])->trigger();
+        return true;
+    }
+
+    /**
+     * Go on after an exemption, as after a pause.
+     *
+     * @param \stdClass $quiz
+     * @param \stdClass $user
+     * @param int $since
+     * @param int $now
+     */
+    public static function after_exemption(\stdClass $quiz, \stdClass $user, int $since, int $now): void {
+        $settings = settings::from_quiz($quiz);
+        if (!$settings) {
+            return;
+        }
+        self::locked($quiz->id, $user->id, function () use ($quiz, $settings, $user, $since, $now): void {
+            global $DB;
+            $row = $DB->get_record(self::PLAN, ['quizid' => $quiz->id, 'userid' => $user->id]);
+            if (!$row || $row->state === plan::PAUSED) {
+                return;
+            }
+            $rules = settings::from_json($row->rules) ?? $settings;
+            $stored = $DB->get_records(self::ROUND, ['planid' => $row->id], 'number, id');
+            $attempts = self::attempts($quiz->id, $user->id);
+            $rounds = self::engine($quiz, $rules, $user)->resume($stored, $attempts, max($since, (int)$row->timecreated), $now);
+            self::store(new plan($rules, $rounds, $row), $quiz->id, $user->id, $now);
+        });
+    }
+
+    /**
      * Attempts that count: no previews, and none that Moodle has only prepared.
      *
      * @param int $quizid
