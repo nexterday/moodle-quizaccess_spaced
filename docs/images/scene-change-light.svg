@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 264" role="img" aria-labelledby="t">
+<title id="t">Two rounds are done and the next one is due in 3 days. The teacher sets the days to 2, 14 and 30 and ticks Change their plans too. The next round is now due in 10 days, and the two rounds stay done.</title>
+<g font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace">
+<rect x="2" y="16" width="284" height="242" fill="none" stroke="#8c959f" stroke-width="1.6"/>
+<rect x="16" y="4" width="170" height="24" fill="#ffffff"/>
+<text x="24" y="22" font-size="17" font-weight="700" fill="#1f2328" text-anchor="start" xml:space="preserve">1 in the middle</text>
+<path d="M36 104h214" fill="none" stroke="#8c959f" stroke-width="2" stroke-dasharray="2 5"/>
+<path d="M36 104h34" fill="none" stroke="#0f766e" stroke-width="3"/>
+<circle cx="36.0" cy="104" r="9" fill="#0f766e" stroke="#0f766e" stroke-width="2.4"/>
+<circle cx="70.2" cy="104" r="9" fill="#0f766e" stroke="#0f766e" stroke-width="2.4"/>
+<circle cx="100.2" cy="104" r="9" fill="#ffffff" stroke="#59636e" stroke-width="2.4"/>
+<circle cx="250.0" cy="104" r="9" fill="#ffffff" stroke="#59636e" stroke-width="2.4"/>
+<text x="100.2" y="136" font-size="14" font-weight="400" fill="#59636e" text-anchor="middle" xml:space="preserve">in 3 days</text>
+<text x="20" y="208" font-size="16" font-weight="400" fill="#1f2328" text-anchor="start" xml:space="preserve">Half of the class has</text>
+<text x="20" y="231" font-size="16" font-weight="400" fill="#1f2328" text-anchor="start" xml:space="preserve">begun already.</text>
+<path d="M303 147l-12-9v18z" fill="#59636e"/>
+<rect x="308" y="16" width="284" height="242" fill="none" stroke="#8c959f" stroke-width="1.6"/>
+<rect x="322" y="4" width="119" height="24" fill="#ffffff"/>
+<text x="330" y="22" font-size="17" font-weight="700" fill="#1f2328" text-anchor="start" xml:space="preserve">2 new days</text>
+<text x="338" y="88" font-size="14" font-weight="400" fill="#59636e" text-anchor="start" xml:space="preserve">Days between the rounds</text>
+<rect x="338" y="98" width="224" height="34" rx="5" fill="none" stroke="#8c959f" stroke-width="2.4"/>
+<text x="350" y="121" font-size="17" font-weight="700" fill="#1f2328" text-anchor="start" xml:space="preserve">2, 14, 30</text>
+<rect x="338" y="146" width="18" height="18" rx="3" fill="none" stroke="#0f766e" stroke-width="2.4"/><path d="M342 155l4 5 7-10" fill="none" stroke="#0f766e" stroke-width="2.4"/>
+<text x="366" y="160" font-size="14" font-weight="700" fill="#0f766e" text-anchor="start" xml:space="preserve">Change their plans too</text>
+<text x="326" y="208" font-size="16" font-weight="400" fill="#1f2328" text-anchor="start" xml:space="preserve">Without the tick: only</text>
+<text x="326" y="231" font-size="16" font-weight="400" fill="#1f2328" text-anchor="start" xml:space="preserve">for those who begin later.</text>
+<path d="M609 147l-12-9v18z" fill="#59636e"/>
+<rect x="614" y="16" width="284" height="242" fill="none" stroke="#8c959f" stroke-width="1.6"/>
+<rect x="628" y="4" width="140" height="24" fill="#ffffff"/>
+<text x="636" y="22" font-size="17" font-weight="700" fill="#1f2328" text-anchor="start" xml:space="preserve">3 afterwards</text>
+<path d="M648 104h214" fill="none" stroke="#8c959f" stroke-width="2" stroke-dasharray="2 5"/>
+<path d="M648 104h34" fill="none" stroke="#0f766e" stroke-width="3"/>
+<circle cx="648.0" cy="104" r="9" fill="#0f766e" stroke="#0f766e" stroke-width="2.4"/>
+<circle cx="682.2" cy="104" r="9" fill="#0f766e" stroke="#0f766e" stroke-width="2.4"/>
+<circle cx="776.4" cy="104" r="9" fill="#ffffff" stroke="#59636e" stroke-width="2.4"/>
+<circle cx="862.0" cy="104" r="9" fill="#ffffff" stroke="#59636e" stroke-width="2.4"/>
+<text x="776.4" y="136" font-size="14" font-weight="700" fill="#0f766e" text-anchor="middle" xml:space="preserve">in 10 days</text>
+<text x="632" y="208" font-size="16" font-weight="400" fill="#1f2328" text-anchor="start" xml:space="preserve">Rounds that are done</text>
+<text x="632" y="231" font-size="16" font-weight="400" fill="#1f2328" text-anchor="start" xml:space="preserve">stay done.</text>
+</g>
+</svg>

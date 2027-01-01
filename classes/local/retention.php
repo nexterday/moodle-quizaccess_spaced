@@ -34,6 +34,12 @@ final class retention {
      */
     public static function by_question($cm, int $group = 0): array {
         global $DB;
+        // Without a finished round there is nothing to add up. The answer is cheap, the large query is not.
+        $any = 'SELECT 1 FROM {quizaccess_spaced_plan} p JOIN {quizaccess_spaced_round} r ON r.planid = p.id
+                 WHERE p.quizid = ? AND r.state = ?';
+        if (!$DB->record_exists_sql($any, [$cm->instance, engine::DONE])) {
+            return [];
+        }
         [$people, $params] = people::sql($cm, $group);
         // Versions of a question belong together, and questions drawn at random are told apart by their entry in the bank.
         $sql = "SELECT " . $DB->sql_concat('qv.questionbankentryid', "'-'", 'r.number') . " AS id,

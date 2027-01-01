@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 264" role="img" aria-labelledby="t">
+<title id="t">A student reaches 40 percent in a round. The next round was planned after 21 days and now comes after 16. While the marks are hidden from the student, the next round stays at 21 days.</title>
+<g font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace">
+<rect x="2" y="16" width="284" height="242" fill="none" stroke="#8c959f" stroke-width="1.6"/>
+<rect x="16" y="4" width="160" height="24" fill="#ffffff"/>
+<text x="24" y="22" font-size="17" font-weight="700" fill="#1f2328" text-anchor="start" xml:space="preserve">1 a weak round</text>
+<path d="M42 104h204" fill="none" stroke="#8c959f" stroke-width="12"/>
+<path d="M42 104h82" fill="none" stroke="#0f766e" stroke-width="12"/>
+<text x="144" y="144" font-size="20" font-weight="700" fill="#1f2328" text-anchor="middle" xml:space="preserve">40 %</text>
+<text x="20" y="208" font-size="16" font-weight="400" fill="#1f2328" text-anchor="start" xml:space="preserve">Less than half</text>
+<text x="20" y="231" font-size="16" font-weight="400" fill="#1f2328" text-anchor="start" xml:space="preserve">of the marks.</text>
+<path d="M303 147l-12-9v18z" fill="#59636e"/>
+<rect x="308" y="16" width="284" height="242" fill="none" stroke="#8c959f" stroke-width="1.6"/>
+<rect x="322" y="4" width="160" height="24" fill="#ffffff"/>
+<text x="330" y="22" font-size="17" font-weight="700" fill="#1f2328" text-anchor="start" xml:space="preserve">2 comes sooner</text>
+<path d="M348 90H552" fill="none" stroke="#8c959f" stroke-width="7"/>
+<text x="348" y="78" font-size="14" font-weight="400" fill="#59636e" text-anchor="start" xml:space="preserve">planned: 21 days</text>
+<path d="M348 136H503" fill="none" stroke="#0f766e" stroke-width="7"/>
+<text x="348" y="124" font-size="14" font-weight="700" fill="#0f766e" text-anchor="start" xml:space="preserve">now: 16 days</text>
+<text x="326" y="208" font-size="16" font-weight="400" fill="#1f2328" text-anchor="start" xml:space="preserve">A strong round comes</text>
+<text x="326" y="231" font-size="16" font-weight="400" fill="#1f2328" text-anchor="start" xml:space="preserve">later instead.</text>
+<path d="M609 147l-12-9v18z" fill="#59636e"/>
+<rect x="614" y="16" width="284" height="242" fill="none" stroke="#8c959f" stroke-width="1.6"/>
+<rect x="628" y="4" width="170" height="24" fill="#ffffff"/>
+<text x="636" y="22" font-size="17" font-weight="700" fill="#1f2328" text-anchor="start" xml:space="preserve">3 marks hidden?</text>
+<rect x="654" y="76" width="204" height="34" rx="5" fill="none" stroke="#8c959f" stroke-width="2.4"/>
+<text x="756" y="98" font-size="15" font-weight="400" fill="#59636e" text-anchor="middle" xml:space="preserve">marks hidden</text>
+<path d="M654 146H858" fill="none" stroke="#0f766e" stroke-width="7"/>
+<text x="654" y="134" font-size="14" font-weight="700" fill="#0f766e" text-anchor="start" xml:space="preserve">21 days</text>
+<text x="632" y="208" font-size="16" font-weight="400" fill="#1f2328" text-anchor="start" xml:space="preserve">Then nothing moves: the</text>
+<text x="632" y="231" font-size="16" font-weight="400" fill="#1f2328" text-anchor="start" xml:space="preserve">date would tell.</text>
+</g>
+</svg>

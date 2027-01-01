@@ -2,7 +2,7 @@
 
 Format after [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased]
+## [1.0.0] - 2027-01-01
 
 ### Added
 - A quiz can be spread over several rounds: it opens again after a number of days and stays closed in between.

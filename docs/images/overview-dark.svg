@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 254" role="img" aria-labelledby="t">
+<title id="t">Without the plugin a quiz is passed on 1 March and then there is nothing until June. With it the same quiz comes back five times between March and June, each time after a longer break.</title>
+<g font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace">
+<rect x="2" y="16" width="436" height="232" fill="none" stroke="#6e7681" stroke-width="1.6"/>
+<rect x="16" y="4" width="78" height="24" fill="#0d1117"/>
+<text x="24" y="22" font-size="17" font-weight="700" fill="#e6edf3" text-anchor="start" xml:space="preserve">a quiz</text>
+<path d="M42 104h340" fill="none" stroke="#6e7681" stroke-width="2" stroke-dasharray="2 5"/>
+<circle cx="42.0" cy="104" r="9" fill="#5eead4" stroke="#5eead4" stroke-width="2.4"/>
+<text x="42" y="136" font-size="14" font-weight="400" fill="#e6edf3" text-anchor="middle" xml:space="preserve">1 March</text>
+<text x="382" y="136" font-size="14" font-weight="400" fill="#9198a1" text-anchor="middle" xml:space="preserve">June</text>
+<text x="212" y="78" font-size="15" font-weight="400" fill="#9198a1" text-anchor="middle" xml:space="preserve">nothing for three months</text>
+<text x="24" y="224" font-size="16" font-weight="400" fill="#e6edf3" text-anchor="start" xml:space="preserve">Passed once, and then over.</text>
+<rect x="462" y="16" width="436" height="232" fill="none" stroke="#5eead4" stroke-width="1.6"/>
+<rect x="476" y="4" width="109" height="24" fill="#0d1117"/>
+<text x="484" y="22" font-size="17" font-weight="700" fill="#5eead4" text-anchor="start" xml:space="preserve">in rounds</text>
+<path d="M502 104h340" fill="none" stroke="#6e7681" stroke-width="2" stroke-dasharray="2 5"/>
+<path d="M502 104h34" fill="none" stroke="#5eead4" stroke-width="3"/>
+<circle cx="502.0" cy="104" r="9" fill="#5eead4" stroke="#5eead4" stroke-width="2.4"/>
+<circle cx="536.0" cy="104" r="9" fill="#5eead4" stroke="#5eead4" stroke-width="2.4"/>
+<circle cx="587.0" cy="104" r="9" fill="#0d1117" stroke="#5eead4" stroke-width="2.4"/>
+<circle cx="587.0" cy="104" r="4" fill="#5eead4"/>
+<circle cx="672.0" cy="104" r="9" fill="#0d1117" stroke="#9198a1" stroke-width="2.4"/>
+<circle cx="842.0" cy="104" r="9" fill="#0d1117" stroke="#9198a1" stroke-width="2.4"/>
+<text x="502" y="136" font-size="14" font-weight="400" fill="#e6edf3" text-anchor="middle" xml:space="preserve">1 March</text>
+<text x="587.0" y="136" font-size="14" font-weight="700" fill="#5eead4" text-anchor="middle" xml:space="preserve">today</text>
+<text x="842" y="136" font-size="14" font-weight="400" fill="#9198a1" text-anchor="middle" xml:space="preserve">June</text>
+<text x="672" y="78" font-size="15" font-weight="700" fill="#5eead4" text-anchor="middle" xml:space="preserve">the same quiz, five times</text>
+<text x="484" y="224" font-size="16" font-weight="400" fill="#e6edf3" text-anchor="start" xml:space="preserve">Short, and after ever longer breaks.</text>
+</g>
+</svg>

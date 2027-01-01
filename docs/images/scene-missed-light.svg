@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 264" role="img" aria-labelledby="t">
+<title id="t">Two rounds are done and the third one opens on Tuesday. It stays open for a week and is not done. The dot becomes a gap, and the next round opens as planned. The line does not start again.</title>
+<g font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace">
+<rect x="2" y="16" width="284" height="242" fill="none" stroke="#8c959f" stroke-width="1.6"/>
+<rect x="16" y="4" width="119" height="24" fill="#ffffff"/>
+<text x="24" y="22" font-size="17" font-weight="700" fill="#1f2328" text-anchor="start" xml:space="preserve">1 it opens</text>
+<path d="M36 104h214" fill="none" stroke="#8c959f" stroke-width="2" stroke-dasharray="2 5"/>
+<path d="M36 104h34" fill="none" stroke="#0f766e" stroke-width="3"/>
+<circle cx="36.0" cy="104" r="9" fill="#0f766e" stroke="#0f766e" stroke-width="2.4"/>
+<circle cx="70.2" cy="104" r="9" fill="#0f766e" stroke="#0f766e" stroke-width="2.4"/>
+<circle cx="132.3" cy="104" r="9" fill="#ffffff" stroke="#59636e" stroke-width="2.4"/>
+<circle cx="250.0" cy="104" r="9" fill="#ffffff" stroke="#59636e" stroke-width="2.4"/>
+<text x="132.3" y="136" font-size="14" font-weight="400" fill="#59636e" text-anchor="middle" xml:space="preserve">Tue</text>
+<text x="20" y="208" font-size="16" font-weight="400" fill="#1f2328" text-anchor="start" xml:space="preserve">One message, and one on</text>
+<text x="20" y="231" font-size="16" font-weight="400" fill="#1f2328" text-anchor="start" xml:space="preserve">the last day.</text>
+<path d="M303 147l-12-9v18z" fill="#59636e"/>
+<rect x="308" y="16" width="284" height="242" fill="none" stroke="#8c959f" stroke-width="1.6"/>
+<rect x="322" y="4" width="170" height="24" fill="#ffffff"/>
+<text x="330" y="22" font-size="17" font-weight="700" fill="#1f2328" text-anchor="start" xml:space="preserve">2 it has passed</text>
+<path d="M342 104h214" fill="none" stroke="#8c959f" stroke-width="2" stroke-dasharray="2 5"/>
+<path d="M342 104h34" fill="none" stroke="#0f766e" stroke-width="3"/>
+<circle cx="342.0" cy="104" r="9" fill="#0f766e" stroke="#0f766e" stroke-width="2.4"/>
+<circle cx="376.2" cy="104" r="9" fill="#0f766e" stroke="#0f766e" stroke-width="2.4"/>
+<circle cx="438.3" cy="104" r="9" fill="#ffffff" stroke="#59636e" stroke-width="2.4" stroke-dasharray="4 4"/>
+<circle cx="556.0" cy="104" r="9" fill="#ffffff" stroke="#59636e" stroke-width="2.4"/>
+<text x="438.3" y="136" font-size="14" font-weight="400" fill="#59636e" text-anchor="middle" xml:space="preserve">over</text>
+<text x="326" y="208" font-size="16" font-weight="400" fill="#1f2328" text-anchor="start" xml:space="preserve">A small gap.</text>
+<text x="326" y="231" font-size="16" font-weight="400" fill="#1f2328" text-anchor="start" xml:space="preserve">Nothing is lost.</text>
+<path d="M609 147l-12-9v18z" fill="#59636e"/>
+<rect x="614" y="16" width="284" height="242" fill="none" stroke="#8c959f" stroke-width="1.6"/>
+<rect x="628" y="4" width="201" height="24" fill="#ffffff"/>
+<text x="636" y="22" font-size="17" font-weight="700" fill="#1f2328" text-anchor="start" xml:space="preserve">3 the plan goes on</text>
+<path d="M648 104h214" fill="none" stroke="#8c959f" stroke-width="2" stroke-dasharray="2 5"/>
+<path d="M648 104h34" fill="none" stroke="#0f766e" stroke-width="3"/>
+<circle cx="648.0" cy="104" r="9" fill="#0f766e" stroke="#0f766e" stroke-width="2.4"/>
+<circle cx="682.2" cy="104" r="9" fill="#0f766e" stroke="#0f766e" stroke-width="2.4"/>
+<circle cx="744.3" cy="104" r="9" fill="#ffffff" stroke="#59636e" stroke-width="2.4" stroke-dasharray="4 4"/>
+<circle cx="814.9" cy="104" r="9" fill="#ffffff" stroke="#0f766e" stroke-width="2.4"/>
+<circle cx="814.9" cy="104" r="4" fill="#0f766e"/>
+<circle cx="862.0" cy="104" r="9" fill="#ffffff" stroke="#59636e" stroke-width="2.4"/>
+<text x="814.9200000000001" y="136" font-size="14" font-weight="700" fill="#0f766e" text-anchor="middle" xml:space="preserve">open</text>
+<text x="632" y="208" font-size="16" font-weight="400" fill="#1f2328" text-anchor="start" xml:space="preserve">Never back to the</text>
+<text x="632" y="231" font-size="16" font-weight="400" fill="#1f2328" text-anchor="start" xml:space="preserve">beginning.</text>
+</g>
+</svg>

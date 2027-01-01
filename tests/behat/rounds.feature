@@ -60,7 +60,7 @@ Feature: A quiz that comes back in rounds
     And I should see "Your rounds are paused."
     And I press "Go on"
     And I should see "Your rounds go on."
-    And I should see "Pauses you have left: 1"
+    And I should see "Pauses you have left: 2"
     And I should see "100 %"
     And I follow "All my quiz rounds"
     And I should see "Circuits A & B"
@@ -85,7 +85,7 @@ Feature: A quiz that comes back in rounds
 
   Scenario: Staff let somebody through and take it back
     Given the following "activities" exist:
-      | activity | name      | course | idnumber | attempts | spaced_enabled | spaced_distances |
+      | activity | name    | course | idnumber | attempts | spaced_enabled | spaced_distances |
       | quiz     | Filters | CIRC   | sem      | 0        | 1              | 2, 7             |
     And I am on the "Filters" "quiz activity" page logged in as "lehrer"
     When I follow "Rounds of the participants"
@@ -98,3 +98,24 @@ Feature: A quiz that comes back in rounds
     And I should see "Exchange term"
     And I press "End the exemption Mira Brandt"
     And I should see "Nobody is exempt from the rounds."
+
+  @javascript @accessibility
+  Scenario: The pages can be used by everybody
+    Given the following "activities" exist:
+      | activity | name    | course | idnumber | attempts | spaced_enabled | spaced_distances |
+      | quiz     | Filters | CIRC   | filters  | 0        | 1              | 2, 7             |
+    And quiz "Filters" contains the following questions:
+      | question | page |
+      | V1       | 1    |
+    And user "mira" has attempted "Filters" with responses:
+      | slot | response |
+      | 1    | True     |
+    When I am on the "Filters" "quiz activity" page logged in as "mira"
+    Then the "region-main" "region" should meet accessibility standards
+    And I follow "My rounds"
+    And the "region-main" "region" should meet accessibility standards
+    And I follow "All my quiz rounds"
+    And the "region-main" "region" should meet accessibility standards
+    And I am on the "Filters" "quiz activity" page logged in as "lehrer"
+    And I follow "Rounds of the participants"
+    And the "region-main" "region" should meet accessibility standards

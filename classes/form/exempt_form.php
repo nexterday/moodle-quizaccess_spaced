@@ -47,6 +47,7 @@ final class exempt_form extends \moodleform {
         $mform->setType('reason', PARAM_TEXT);
         $mform->addRule('reason', null, 'required', null, 'client');
         $mform->addRule('reason', get_string('maximumchars', '', 255), 'maxlength', 255, 'client');
+        $mform->addElement('static', 'reasonnote', '', get_string('exemptreasonnote', 'quizaccess_spaced'));
         $this->add_action_buttons(true, get_string('exempt', 'quizaccess_spaced'));
     }
 }

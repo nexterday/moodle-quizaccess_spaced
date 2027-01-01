@@ -11,7 +11,7 @@ This quiz comes back. After the first attempt it closes and opens again some day
 **You missed a round?** It has passed, and the plan goes on. It never starts again from the beginning.
 
 **You are ill or away?** *Pause my rounds* under *My rounds*, if your teacher allows pauses. Nothing opens and nothing is missed until you
-choose *Go on*.
+choose *Go on*. A pause that ends on the same day changes nothing and does not count.
 
 **A round came sooner or later than expected?** After a strong round the next one can come later, after a weak one sooner. *My rounds* says
 when that was the reason.

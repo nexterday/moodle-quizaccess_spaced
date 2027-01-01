@@ -69,6 +69,21 @@ final class schedule {
     }
 
     /**
+     * How many midnights lie between two moments.
+     *
+     * @param int $from
+     * @param int $to
+     * @param \DateTimeZone $zone
+     * @return int 0 on the same day
+     */
+    public static function days_between(int $from, int $to, \DateTimeZone $zone): int {
+        // Dates without a time of day, in a zone without summer time, are always whole days apart.
+        $date = fn(int $time) => (new \DateTimeImmutable('@' . $time))->setTimezone($zone)->format('Y-m-d');
+        $utc = new \DateTimeZone('UTC');
+        return (int)(new \DateTimeImmutable($date($from), $utc))->diff(new \DateTimeImmutable($date($to), $utc))->format('%r%a');
+    }
+
+    /**
      * The same time of day a number of days later or earlier. For dates that are the same moment for a whole class.
      *
      * @param int $time

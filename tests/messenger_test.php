@@ -105,6 +105,17 @@ final class messenger_test extends spaced_testcase {
         $this->assertStringNotContainsString('<0.05', $messages[0]->fullmessagehtml);
     }
 
+    public function test_cron_stands_still_for_two_days(): void {
+        $quiz = $this->quiz(['spaced_windowdays' => 4]);
+        $this->attempt($quiz, self::at('2027-03-01 10:00'));
+        $this->assertCount(0, $this->messages('2027-03-02 12:00'));
+        // Cron is back in the middle of round 2: one message about it, and not one for each day.
+        $messages = $this->messages('2027-03-05 09:00');
+        $this->assertCount(1, $messages);
+        $this->assertSame('A round is open: Ohm & Kirchhoff', $messages[0]->subject);
+        $this->assertCount(0, $this->messages('2027-03-05 09:10'));
+    }
+
     public function test_morning_of_the_person(): void {
         global $DB;
         $DB->set_field('user', 'timezone', 'America/New_York', ['id' => $this->student->id]);

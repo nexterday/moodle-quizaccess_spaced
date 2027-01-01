@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 264" role="img" aria-labelledby="t">
+<title id="t">The next rounds are on 9 May and 30 May. The student pauses for six days without giving a reason. Afterwards the rounds are on 15 May and 5 June.</title>
+<g font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace">
+<rect x="2" y="16" width="284" height="242" fill="none" stroke="#6e7681" stroke-width="1.6"/>
+<rect x="16" y="4" width="68" height="24" fill="#0d1117"/>
+<text x="24" y="22" font-size="17" font-weight="700" fill="#e6edf3" text-anchor="start" xml:space="preserve">1 ill</text>
+<path d="M36 104h214" fill="none" stroke="#6e7681" stroke-width="2" stroke-dasharray="2 5"/>
+<path d="M36 104h34" fill="none" stroke="#5eead4" stroke-width="3"/>
+<circle cx="36.0" cy="104" r="9" fill="#5eead4" stroke="#5eead4" stroke-width="2.4"/>
+<circle cx="70.2" cy="104" r="9" fill="#5eead4" stroke="#5eead4" stroke-width="2.4"/>
+<circle cx="121.6" cy="104" r="9" fill="#0d1117" stroke="#9198a1" stroke-width="2.4"/>
+<circle cx="207.2" cy="104" r="9" fill="#0d1117" stroke="#9198a1" stroke-width="2.4"/>
+<text x="121.60000000000001" y="136" font-size="14" font-weight="400" fill="#9198a1" text-anchor="middle" xml:space="preserve">9 May</text>
+<text x="207.20000000000002" y="136" font-size="14" font-weight="400" fill="#9198a1" text-anchor="middle" xml:space="preserve">30 May</text>
+<text x="20" y="208" font-size="16" font-weight="400" fill="#e6edf3" text-anchor="start" xml:space="preserve">A round is due in the</text>
+<text x="20" y="231" font-size="16" font-weight="400" fill="#e6edf3" text-anchor="start" xml:space="preserve">middle of it.</text>
+<path d="M303 147l-12-9v18z" fill="#9198a1"/>
+<rect x="308" y="16" width="284" height="242" fill="none" stroke="#6e7681" stroke-width="1.6"/>
+<rect x="322" y="4" width="88" height="24" fill="#0d1117"/>
+<text x="330" y="22" font-size="17" font-weight="700" fill="#e6edf3" text-anchor="start" xml:space="preserve">2 pause</text>
+<rect x="430" y="78" width="13" height="48" rx="2" fill="#5eead4"/>
+<rect x="454" y="78" width="13" height="48" rx="2" fill="#5eead4"/>
+<text x="450" y="156" font-size="15" font-weight="400" fill="#9198a1" text-anchor="middle" xml:space="preserve">6 days</text>
+<text x="326" y="208" font-size="16" font-weight="400" fill="#e6edf3" text-anchor="start" xml:space="preserve">The student clicks.</text>
+<text x="326" y="231" font-size="16" font-weight="400" fill="#e6edf3" text-anchor="start" xml:space="preserve">No reason is asked for.</text>
+<path d="M609 147l-12-9v18z" fill="#9198a1"/>
+<rect x="614" y="16" width="284" height="242" fill="none" stroke="#6e7681" stroke-width="1.6"/>
+<rect x="628" y="4" width="88" height="24" fill="#0d1117"/>
+<text x="636" y="22" font-size="17" font-weight="700" fill="#e6edf3" text-anchor="start" xml:space="preserve">3 go on</text>
+<path d="M648 104h214" fill="none" stroke="#6e7681" stroke-width="2" stroke-dasharray="2 5"/>
+<path d="M648 104h34" fill="none" stroke="#5eead4" stroke-width="3"/>
+<circle cx="648.0" cy="104" r="9" fill="#5eead4" stroke="#5eead4" stroke-width="2.4"/>
+<circle cx="682.2" cy="104" r="9" fill="#5eead4" stroke="#5eead4" stroke-width="2.4"/>
+<circle cx="765.7" cy="104" r="9" fill="#0d1117" stroke="#9198a1" stroke-width="2.4"/>
+<circle cx="851.3" cy="104" r="9" fill="#0d1117" stroke="#9198a1" stroke-width="2.4"/>
+<text x="765.7" y="136" font-size="14" font-weight="700" fill="#5eead4" text-anchor="middle" xml:space="preserve">15 May</text>
+<text x="851.3" y="136" font-size="14" font-weight="700" fill="#5eead4" text-anchor="middle" xml:space="preserve">5 June</text>
+<text x="632" y="208" font-size="16" font-weight="400" fill="#e6edf3" text-anchor="start" xml:space="preserve">All dates have moved</text>
+<text x="632" y="231" font-size="16" font-weight="400" fill="#e6edf3" text-anchor="start" xml:space="preserve">by the days of the pause.</text>
+</g>
+</svg>
