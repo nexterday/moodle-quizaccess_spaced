@@ -391,6 +391,7 @@ final class planner {
         global $DB;
         foreach (array_chunk($planids, 1000) as $chunk) {
             [$in, $params] = $DB->get_in_or_equal($chunk);
+            calendar::forget($DB->get_fieldset_select(self::ROUND, 'id', "planid $in", $params));
             $DB->delete_records_select(self::ROUND, "planid $in", $params);
             $DB->delete_records_select(self::PLAN, "id $in", $params);
         }

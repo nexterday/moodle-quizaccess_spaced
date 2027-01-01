@@ -19,6 +19,8 @@ Format after [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - A page for staff: where each person stands, within the own groups, and the average result of each question round by round.
 - Staff can let a person or a group through with a reason, and open the next round early. Both are in the log.
 - A site can add its own ready-made plans.
+- Backup, course reset and the privacy tools of Moodle know the rounds.
+- Guides for teachers, students and administrators.
 - Other plugins can choose the distance to the next round through a hook.
 - The quiz page shows all rounds as a line with their dates.
 - Changed settings hold for people who have not begun, and on request for everybody.

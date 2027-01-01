@@ -110,6 +110,18 @@ Cron has to run. Both tasks run every ten minutes.
 - [ ] TP-77 Site administration, plans of this site: save `Weekly practice | 7, 7, 7 | 3`. It is in the list of plans. A line that cannot be read is
   refused with its text. Delete the line: a quiz that used it shows *Own plan* with the same days.
 
+## Backup, reset, privacy, switching off
+
+- [ ] TP-80 Duplicate the quiz: same plan, no rounds of people.
+- [ ] TP-81 Back up the course with users and restore it as a new one: rounds, results and exemptions are there, `mira` can go on. No messages
+  about rounds that were open before.
+- [ ] TP-82 Reset the course with the quiz attempts and a start date one week later: no rounds, class dates one week later, calendar empty.
+- [ ] TP-83 Delete a group that is exempt: the exemption is gone.
+- [ ] TP-84 Ask for the data of `mira` with the privacy tools: rounds and the reason of her own exemption are in the export. Delete her data:
+  plan, rounds and calendar entry are gone.
+- [ ] TP-85 Switch the rounds off while `mira` waits: the quiz opens at once. Switch them on again: her rounds are still there.
+- [ ] TP-86 Uninstall the plugin: quiz, attempts and grades stay, no calendar entry is left.
+
 ## The line on the quiz page
 
 - [ ] TP-30 Look at the page with an open, a waiting, a passed and a finished round at 390 and 1366 pixels, light and dark.

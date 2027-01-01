@@ -16,6 +16,9 @@
 
 namespace quizaccess_spaced;
 
+use quizaccess_spaced\local\exemption;
+use quizaccess_spaced\local\planner;
+use quizaccess_spaced\local\settings;
 use quizaccess_spaced\local\sweep;
 
 /**
@@ -39,5 +42,61 @@ final class observer {
         if ($DB->record_exists('quizaccess_spaced_plan', ['quizid' => $quizid, 'userid' => $userid])) {
             (new sweep(\core\di::get(\core\clock::class)->time()))->one($quizid, $userid);
         }
+    }
+
+    /**
+     * A course was reset. Without attempts there are no rounds, and class dates move with the course.
+     *
+     * @param \core\event\course_reset_ended $event
+     */
+    public static function course_reset_ended(\core\event\course_reset_ended $event): void {
+        global $DB;
+        $options = $event->other['reset_options'] ?? [];
+        $shift = empty($options['reset_start_date'])
+            ? 0 : (int)$options['reset_start_date'] - (int)($options['reset_start_date_old'] ?? $options['reset_start_date']);
+        $sql = 'SELECT s.* FROM {quizaccess_spaced} s JOIN {quiz} q ON q.id = s.quizid WHERE q.course = ?';
+        foreach ($DB->get_records_sql($sql, [$event->courseid]) as $row) {
+            if (!empty($options['reset_quiz_user_overrides'])) {
+                $DB->delete_records_select(exemption::TABLE, 'quizid = ? AND userid IS NOT NULL', [$row->quizid]);
+            }
+            if (!empty($options['reset_quiz_group_overrides'])) {
+                $DB->delete_records_select(exemption::TABLE, 'quizid = ? AND groupid IS NOT NULL', [$row->quizid]);
+            }
+            if ($shift && $row->startdate) {
+                $row->startdate += $shift;
+                $DB->set_field('quizaccess_spaced', 'startdate', $row->startdate, ['id' => $row->id]);
+            }
+            if (!empty($options['reset_quiz_attempts'])) {
+                planner::delete_quiz((int)$row->quizid);
+            } else if ($shift && $row->startdate) {
+                // People who have not begun get the new days. The others keep the ones they know.
+                $rules = settings::from_values(['window' => $row->windowdays, 'start' => $row->startmode, 'date' => $row->startdate]
+                    + (array)$row);
+                if ($rules) {
+                    planner::rules_changed((int)$row->quizid, $rules, false, false);
+                }
+            }
+        }
+    }
+
+    /**
+     * A group is gone, and its exemptions with it.
+     *
+     * @param \core\event\group_deleted $event
+     */
+    public static function group_deleted(\core\event\group_deleted $event): void {
+        global $DB;
+        $DB->delete_records(exemption::TABLE, ['groupid' => $event->objectid]);
+    }
+
+    /**
+     * A person is gone.
+     *
+     * @param \core\event\user_deleted $event
+     */
+    public static function user_deleted(\core\event\user_deleted $event): void {
+        global $DB;
+        planner::delete($DB->get_fieldset('quizaccess_spaced_plan', 'id', ['userid' => $event->objectid]));
+        $DB->delete_records(exemption::TABLE, ['userid' => $event->objectid]);
     }
 }
