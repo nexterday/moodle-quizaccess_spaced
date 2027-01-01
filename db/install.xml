@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" ?>
-<XMLDB PATH="mod/quiz/accessrule/spaced/db" VERSION="2027010104" COMMENT="Tables of spaced quiz rounds"
+<XMLDB PATH="mod/quiz/accessrule/spaced/db" VERSION="2027010105" COMMENT="Tables of spaced quiz rounds"
     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
     xsi:noNamespaceSchemaLocation="../../../../../lib/xmldb/xmldb.xsd"
 >

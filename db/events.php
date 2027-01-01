@@ -32,4 +32,19 @@ $observers = [
         // After the transaction: a fault here must not undo the work of the quiz.
         'internal' => false,
     ],
+    [
+        'eventname' => \core\event\course_reset_ended::class,
+        'callback' => '\quizaccess_spaced\observer::course_reset_ended',
+        'internal' => false,
+    ],
+    [
+        'eventname' => \core\event\group_deleted::class,
+        'callback' => '\quizaccess_spaced\observer::group_deleted',
+        'internal' => false,
+    ],
+    [
+        'eventname' => \core\event\user_deleted::class,
+        'callback' => '\quizaccess_spaced\observer::user_deleted',
+        'internal' => false,
+    ],
 ];

@@ -77,6 +77,20 @@ final class calendar {
     }
 
     /**
+     * Take away the entries of rounds that are about to be deleted.
+     *
+     * @param int[] $roundids
+     */
+    public static function forget(array $roundids): void {
+        global $DB;
+        foreach (array_chunk($roundids, 1000) as $chunk) {
+            [$in, $params] = $DB->get_in_or_equal($chunk, SQL_PARAMS_NAMED);
+            $sql = "SELECT e.* FROM {event} e WHERE e.component = :component AND e.instance $in";
+            self::each($sql, $params + ['component' => self::COMPONENT], fn($event) => \calendar_event::load($event)->delete());
+        }
+    }
+
+    /**
      * Move entries whose round has another date.
      *
      * @return int
