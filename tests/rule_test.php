@@ -48,18 +48,20 @@ final class rule_test extends spaced_testcase {
 
         $this->attempt($quiz, self::at('2027-03-11 09:00'));
         $this->assertSame(
-            ['All rounds are done (3). There is nothing more to do here.'],
+            ['All rounds of this quiz are over (3). There is nothing more to do here.'],
             $this->reasons($quiz, self::at('2028-01-01 09:00')),
         );
     }
 
-    public function test_abandoned_attempt_does_not_open_the_gate(): void {
-        global $DB;
+    public function test_abandoned_attempt_does_not_end_the_round(): void {
         $quiz = $this->quiz();
-        $time = self::at('2027-03-01 10:00');
+        $this->attempt($quiz, self::at('2027-03-01 10:00'));
+        $time = self::at('2027-03-03 10:00');
         $this->start($quiz, $time)->process_abandon($time, false);
-        $this->assertEquals(0, $DB->get_field('quiz_attempts', 'timefinish', ['quiz' => $quiz->id]));
-        $this->assertNotEmpty($this->reasons($quiz, $time + HOURSECS));
+        // Round 2 can be tried again. The abandoned attempt does not bring round 3 closer either.
+        $this->assertSame([], $this->reasons($quiz, $time + HOURSECS));
+        $this->attempt($quiz, $time + 2 * HOURSECS);
+        $this->assertSame(['Round 3 of 3 opens on Wednesday, 10 March 2027.'], $this->reasons($quiz, $time + 3 * HOURSECS));
     }
 
     public function test_limit_of_attempts_stays_in_force(): void {
@@ -80,20 +82,21 @@ final class rule_test extends spaced_testcase {
             ['Round 2 of 3 would open on Saturday, 6 March 2027, but the quiz closes before that day.'],
             $this->reasons($quiz, self::at('2027-03-04 11:00')),
         );
+        $this->setUser($this->student);
         $manager = quiz_settings::create($quiz->id, $this->student->id)->get_access_manager(self::at('2027-03-04 11:00'));
         $attempts = quiz_get_user_attempts($quiz->id, $this->student->id);
         $this->assertTrue($manager->is_finished(1, end($attempts)));
     }
 
     public function test_running_attempt_is_never_stopped(): void {
-        $quiz = $this->quiz(['spaced_startdate' => self::at('2027-03-01')]);
+        $quiz = $this->quiz(['spaced_startmode' => 'date', 'spaced_startdate' => self::at('2027-03-01')]);
         $attempt = $this->start($quiz, self::at('2027-03-01 10:00'));
         // The teacher moves the start while somebody is working.
         \quizaccess_spaced::save_settings((object)[
             'id' => $quiz->id,
             'spaced_enabled' => 1,
             'spaced_distances' => '30',
-            'spaced_startdate' => self::at('2027-05-01'),
+            'spaced_startmode' => 'date', 'spaced_startdate' => self::at('2027-05-01'),
         ]);
         $this->setUser($this->student);
         $manager = quiz_settings::create($quiz->id, $this->student->id)->get_access_manager(self::at('2027-03-01 10:05'));
@@ -104,7 +107,7 @@ final class rule_test extends spaced_testcase {
     public function test_prepared_attempt_waits_for_the_first_round(): void {
         global $DB;
         $open = time() + HOURSECS;
-        $quiz = $this->quiz(['timeopen' => $open, 'spaced_startdate' => $open + 5 * DAYSECS]);
+        $quiz = $this->quiz(['timeopen' => $open, 'spaced_startmode' => 'date', 'spaced_startdate' => $open + 5 * DAYSECS]);
         $this->assertSame(1, precreate_attempts::precreate_attempts_for_quiz($quiz->id, $this->course->id));
         $attempt = $DB->get_record('quiz_attempts', ['quiz' => $quiz->id], '*', MUST_EXIST);
         $this->assertSame(quiz_attempt::NOT_STARTED, $attempt->state);
@@ -151,7 +154,7 @@ final class rule_test extends spaced_testcase {
     }
 
     public function test_web_service_refuses_a_prepared_attempt(): void {
-        $quiz = $this->quiz(['timeopen' => time() + 60, 'spaced_startdate' => time() + 5 * DAYSECS]);
+        $quiz = $this->quiz(['timeopen' => time() + 60, 'spaced_startmode' => 'date', 'spaced_startdate' => time() + 5 * DAYSECS]);
         precreate_attempts::precreate_attempts_for_quiz($quiz->id, $this->course->id);
         $GLOBALS['DB']->set_field('quiz', 'timeopen', time() - 60, ['id' => $quiz->id]);
         $this->setUser($this->student);
@@ -161,7 +164,7 @@ final class rule_test extends spaced_testcase {
     }
 
     public function test_teacher_previews_at_any_time(): void {
-        $quiz = $this->quiz(['spaced_startdate' => time() + 5 * DAYSECS]);
+        $quiz = $this->quiz(['spaced_startmode' => 'date', 'spaced_startdate' => time() + 5 * DAYSECS]);
         $this->setUser($this->getDataGenerator()->create_and_enrol($this->course, 'editingteacher'));
         $result = \mod_quiz_external::start_attempt($quiz->id);
         $this->assertEquals(1, $result['attempt']->preview);
@@ -177,7 +180,7 @@ final class rule_test extends spaced_testcase {
         $this->assertTrue($DB->record_exists('quizaccess_spaced', ['quizid' => $quiz->id]));
 
         \quizaccess_spaced::save_settings((object)['id' => $quiz->id, 'spaced_enabled' => 0]);
-        $this->assertFalse($DB->record_exists('quizaccess_spaced', ['quizid' => $quiz->id]));
+        $this->assertSame('0', $DB->get_field('quizaccess_spaced', 'enabled', ['quizid' => $quiz->id]));
         $this->attempt($quiz, time() - 60);
         $this->assertSame([], $this->reasons($quiz, time()));
     }
@@ -197,10 +200,16 @@ final class rule_test extends spaced_testcase {
             'spaced_enabled' => 1,
             'spaced_distances' => '2,7',
         ], [], $form);
-        $this->assertArrayHasKey('spaced_distances', $check(['attempts' => 2]));
+        $this->assertArrayHasKey('spaced_preset', $check(['attempts' => 2]));
         $this->assertSame([], $check(['attempts' => 3]));
         $this->assertSame([], $check(['attempts' => 0]));
         $this->assertArrayHasKey('spaced_distances', $check(['attempts' => 0, 'spaced_distances' => 'soon']));
         $this->assertSame([], $check(['attempts' => 1, 'spaced_enabled' => 0]));
+        $this->assertArrayHasKey('spaced_windowdays', $check(['spaced_windowdays' => '-1']));
+        $this->assertArrayHasKey('spaced_startmode', $check(['spaced_startmode' => 'pass', 'gradepass' => '0']));
+        $this->assertSame([], $check(['spaced_startmode' => 'pass', 'gradepass' => '60']));
+        // A preset wins over the fields it hides, whatever they hold.
+        $this->assertSame([], $check(['spaced_preset' => 'fresh', 'spaced_distances' => 'soon']));
+        $this->assertArrayHasKey('spaced_preset', $check(['spaced_preset' => 'fresh', 'attempts' => 4]));
     }
 }

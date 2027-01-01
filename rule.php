@@ -18,9 +18,13 @@ use mod_quiz\form\preflight_check_form;
 use mod_quiz\local\access_rule_base;
 use mod_quiz\quiz_attempt;
 use mod_quiz\quiz_settings;
-use quizaccess_spaced\local\gate;
+use quizaccess_spaced\local\plan;
+use quizaccess_spaced\local\planner;
+use quizaccess_spaced\local\preset;
 use quizaccess_spaced\local\schedule;
+use quizaccess_spaced\local\settings;
 use quizaccess_spaced\local\verdict;
+use quizaccess_spaced\output\panel;
 
 /**
  * Opens the same quiz again in growing distances.
@@ -34,29 +38,31 @@ use quizaccess_spaced\local\verdict;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class quizaccess_spaced extends access_rule_base {
+    /** @var plan|null Plan of the current person, read once per page. */
+    private ?plan $plan = null;
+
     #[\Override]
     public static function make(quiz_settings $quizobj, $timenow, $canignoretimelimits) {
-        return empty($quizobj->get_quiz()->spaced_enabled) ? null : new self($quizobj, $timenow);
+        return settings::from_quiz($quizobj->get_quiz()) ? new self($quizobj, $timenow) : null;
     }
 
     /**
-     * Ask the gate for the current person.
+     * The plan of the current person, brought up to date.
      *
-     * @param int $numprevattempts
-     * @param stdClass|false|null $lastattempt
-     * @return verdict
+     * @return plan
      */
-    private function ask(int $numprevattempts, $lastattempt): verdict {
-        // An abandoned attempt has no finish time. Without the second value it would count from 1970 and open the gate at once.
-        $last = $lastattempt ? ((int)$lastattempt->timefinish ?: (int)$lastattempt->timemodified) : 0;
-        return gate::ask(
-            schedule::parse($this->quiz->spaced_distances) ?? [],
-            (int)$this->quiz->spaced_startdate,
-            $numprevattempts,
-            $last,
-            $this->timenow,
-            core_date::get_user_timezone_object(),
-        );
+    private function plan(): plan {
+        global $USER;
+        return $this->plan ??= planner::current($this->quiz, $USER, $this->timenow);
+    }
+
+    /**
+     * Whether the current person works in rounds. Teachers look at the quiz at any time and get no plan.
+     *
+     * @return bool
+     */
+    private function takes_part(): bool {
+        return !$this->quizobj->is_preview_user() && has_capability('mod/quiz:attempt', $this->quizobj->get_context());
     }
 
     /**
@@ -103,21 +109,56 @@ class quizaccess_spaced extends access_rule_base {
 
     #[\Override]
     public function description() {
-        $total = count(schedule::parse($this->quiz->spaced_distances) ?? []) + 1;
-        return get_string('description', 'quizaccess_spaced', $total);
+        global $PAGE;
+        if (!$this->takes_part()) {
+            return $this->description_for_staff();
+        }
+        $panel = new panel($this->plan(), $this->timenow, core_date::get_user_timezone_object());
+        if (WS_SERVER) {
+            return $panel->sentence();
+        }
+        $output = $PAGE->get_renderer('core');
+        return $output->render_from_template('quizaccess_spaced/panel', $panel->export_for_template($output));
+    }
+
+    /**
+     * The plan in words, and what does not go well with it.
+     *
+     * @return string
+     */
+    private function description_for_staff(): string {
+        global $DB;
+        $settings = settings::from_quiz($this->quiz);
+        $lines = [get_string('description', 'quizaccess_spaced', (object)[
+            'total' => $settings->total(),
+            'distances' => implode(', ', $settings->distances),
+        ])];
+        if ($this->quizobj->is_preview_user()) {
+            if ($this->quiz->grademethod == QUIZ_ATTEMPTLAST) {
+                $lines[] = get_string('hintgrademethod', 'quizaccess_spaced');
+            }
+            $random = ['usingcontextid' => $this->quizobj->get_context()->id, 'component' => 'mod_quiz', 'questionarea' => 'slot'];
+            if (!$DB->record_exists('question_set_references', $random)) {
+                $lines[] = get_string('hintrandom', 'quizaccess_spaced');
+            }
+        }
+        return implode(WS_SERVER ? ' ' : html_writer::empty_tag('br'), array_map('s', $lines));
     }
 
     #[\Override]
     public function prevent_new_attempt($numprevattempts, $lastattempt) {
-        if ($this->others_have_closed($numprevattempts)) {
+        if (!$this->takes_part() || $this->others_have_closed($numprevattempts)) {
             return false;
         }
-        return $this->message($this->ask($numprevattempts, $lastattempt));
+        return $this->message($this->plan()->verdict($this->timenow));
     }
 
     #[\Override]
     public function is_finished($numprevattempts, $lastattempt) {
-        $verdict = $this->ask($numprevattempts, $lastattempt);
+        if (!$this->takes_part()) {
+            return false;
+        }
+        $verdict = $this->plan()->verdict($this->timenow);
         return $verdict->state === verdict::DONE || ($verdict->state === verdict::WAIT && $this->closes_before($verdict));
     }
 
@@ -130,12 +171,12 @@ class quizaccess_spaced extends access_rule_base {
      */
     private function refuse_prepared(?int $attemptid) {
         global $DB;
-        // Only a start date can keep the first round closed.
-        if (!$attemptid || $this->timenow >= (int)$this->quiz->spaced_startdate || $this->quizobj->is_preview_user()) {
+        // In a personal plan the first round is always open.
+        if (!$attemptid || !settings::from_quiz($this->quiz)->is_fixed() || !$this->takes_part()) {
             return false;
         }
         $state = $DB->get_field('quiz_attempts', 'state', ['id' => $attemptid]);
-        return $state === quiz_attempt::NOT_STARTED ? $this->message($this->ask(0, false)) : false;
+        return $state === quiz_attempt::NOT_STARTED ? $this->message($this->plan()->verdict($this->timenow)) : false;
     }
 
     #[\Override]
@@ -161,19 +202,92 @@ class quizaccess_spaced extends access_rule_base {
         if (!has_capability('quizaccess/spaced:manage', $quizform->get_context())) {
             return;
         }
-        $mform->addElement('selectyesno', 'spaced_enabled', get_string('enabled', 'quizaccess_spaced'));
+        $text = fn(string $key, $a = null) => get_string($key, 'quizaccess_spaced', $a);
+        $mform->addElement('selectyesno', 'spaced_enabled', $text('enabled'));
         $mform->addHelpButton('spaced_enabled', 'enabled', 'quizaccess_spaced');
         $mform->setDefault('spaced_enabled', 0);
 
-        $mform->addElement('text', 'spaced_distances', get_string('distances', 'quizaccess_spaced'), ['size' => 30]);
+        $mform->addElement('select', 'spaced_preset', $text('preset'), preset::menu());
+        $mform->addHelpButton('spaced_preset', 'preset', 'quizaccess_spaced');
+        $mform->setDefault('spaced_preset', array_key_first(preset::all()));
+
+        $mform->addElement('text', 'spaced_distances', $text('distances'), ['size' => 30]);
         $mform->addHelpButton('spaced_distances', 'distances', 'quizaccess_spaced');
         $mform->setType('spaced_distances', PARAM_RAW_TRIMMED);
         $mform->setDefault('spaced_distances', schedule::DEFAULT);
-        $mform->hideIf('spaced_distances', 'spaced_enabled', 'eq', 0);
+        $mform->hideIf('spaced_distances', 'spaced_preset', 'neq', preset::OWN);
 
-        $mform->addElement('date_selector', 'spaced_startdate', get_string('startdate', 'quizaccess_spaced'), ['optional' => true]);
+        $mform->addElement('text', 'spaced_windowdays', $text('windowdays'), ['size' => 5]);
+        $mform->addHelpButton('spaced_windowdays', 'windowdays', 'quizaccess_spaced');
+        $mform->setType('spaced_windowdays', PARAM_RAW_TRIMMED);
+        $mform->setDefault('spaced_windowdays', 0);
+        $mform->hideIf('spaced_windowdays', 'spaced_preset', 'neq', preset::OWN);
+
+        $starts = [];
+        foreach (settings::starts() as $start) {
+            $starts[$start] = $text('start_' . $start);
+        }
+        $mform->addElement('select', 'spaced_startmode', $text('startmode'), $starts);
+        $mform->addHelpButton('spaced_startmode', 'startmode', 'quizaccess_spaced');
+        $mform->setDefault('spaced_startmode', settings::START_ATTEMPT);
+        $mform->hideIf('spaced_startmode', 'spaced_preset', 'eq', 'exam');
+
+        // Two fields for one date: a field can only be hidden by one reason at a time, and the preset decides too.
+        $mform->addElement('date_selector', 'spaced_startdate', $text('startdate'));
         $mform->addHelpButton('spaced_startdate', 'startdate', 'quizaccess_spaced');
-        $mform->hideIf('spaced_startdate', 'spaced_enabled', 'eq', 0);
+        $mform->hideIf('spaced_startdate', 'spaced_preset', 'eq', 'exam');
+        $mform->hideIf('spaced_startdate', 'spaced_startmode', 'eq', settings::START_ATTEMPT);
+        $mform->hideIf('spaced_startdate', 'spaced_startmode', 'eq', settings::START_PASS);
+        $mform->addElement('date_selector', 'spaced_examdate', $text('examdate'));
+        $mform->hideIf('spaced_examdate', 'spaced_preset', 'neq', 'exam');
+
+        $fields = ['preset', 'distances', 'windowdays', 'startmode', 'startdate', 'examdate'];
+        $quizid = (int)($quizform->get_instance() ?: 0);
+        if ($quizid && $active = planner::count_active($quizid)) {
+            $mform->addElement('advcheckbox', 'spaced_everybody', $text('everybody'), $text('everybody_label', $active));
+            $mform->addHelpButton('spaced_everybody', 'everybody', 'quizaccess_spaced');
+            $fields[] = 'everybody';
+        }
+        foreach ($fields as $field) {
+            $mform->hideIf("spaced_$field", 'spaced_enabled', 'eq', 0);
+        }
+    }
+
+    /**
+     * Turn the fields of the form into the values that are stored. A preset wins over the fields it hides.
+     *
+     * @param array $data
+     * @return array preset, distances, windowdays, startmode and startdate, not checked yet
+     */
+    private static function values(array $data): array {
+        $name = (string)($data['spaced_preset'] ?? preset::OWN);
+        $preset = preset::all()[$name] ?? [];
+        $values = $preset + [
+            'preset' => $preset ? $name : preset::OWN,
+            'distances' => (string)($data['spaced_distances'] ?? ''),
+            'windowdays' => $data['spaced_windowdays'] ?? 0,
+            'startmode' => (string)($data['spaced_startmode'] ?? settings::START_ATTEMPT),
+        ];
+        $exam = isset($preset['startmode']) && $preset['startmode'] === settings::START_EXAM;
+        // Only the form knows the second field, a restored or generated quiz has one date.
+        $values['startdate'] = (int)($exam && isset($data['spaced_examdate'])
+            ? $data['spaced_examdate'] : ($data['spaced_startdate'] ?? 0));
+        return $values;
+    }
+
+    /**
+     * Check the values together.
+     *
+     * @param array $values
+     * @return settings|null
+     */
+    private static function check(array $values): ?settings {
+        return settings::from_values([
+            'distances' => $values['distances'],
+            'window' => $values['windowdays'],
+            'start' => $values['startmode'],
+            'date' => $values['startdate'],
+        ]);
     }
 
     #[\Override]
@@ -181,18 +295,21 @@ class quizaccess_spaced extends access_rule_base {
         if (empty($data['spaced_enabled'])) {
             return $errors;
         }
-        $distances = schedule::parse((string)($data['spaced_distances'] ?? ''));
-        if ($distances === null) {
-            $errors['spaced_distances'] = get_string('errordistances', 'quizaccess_spaced', (object)[
-                'count' => schedule::MAX_DISTANCES,
-                'days' => schedule::MAX_DAYS,
-            ]);
-            return $errors;
+        $values = self::values($data);
+        $limits = (object)['count' => schedule::MAX_DISTANCES, 'days' => schedule::MAX_DAYS];
+        if (schedule::parse($values['distances']) === null) {
+            $errors['spaced_distances'] = get_string('errordistances', 'quizaccess_spaced', $limits);
         }
-        $needed = count($distances) + 1;
-        if (!empty($data['attempts']) && $data['attempts'] < $needed) {
-            $errors['spaced_distances'] = get_string('errorattempts', 'quizaccess_spaced', (object)[
-                'needed' => $needed,
+        if (!preg_match('/^\d{1,4}$/', (string)$values['windowdays']) || $values['windowdays'] > schedule::MAX_DAYS) {
+            $errors['spaced_windowdays'] = get_string('errorwindow', 'quizaccess_spaced', $limits);
+        }
+        if ($values['startmode'] === settings::START_PASS && !unformat_float($data['gradepass'] ?? 0)) {
+            $errors['spaced_startmode'] = get_string('errorpass', 'quizaccess_spaced');
+        }
+        $settings = self::check($values);
+        if ($settings && !empty($data['attempts']) && $data['attempts'] < $settings->attempts_needed()) {
+            $errors['spaced_preset'] = get_string('errorattempts', 'quizaccess_spaced', (object)[
+                'needed' => $settings->attempts_needed(),
                 'allowed' => (int)$data['attempts'],
             ]);
         }
@@ -206,40 +323,69 @@ class quizaccess_spaced extends access_rule_base {
         if (!isset($quiz->spaced_enabled)) {
             return;
         }
-        $distances = schedule::parse((string)($quiz->spaced_distances ?? ''));
-        if (!$quiz->spaced_enabled || $distances === null) {
-            self::delete_settings($quiz);
+        $old = $DB->get_record('quizaccess_spaced', ['quizid' => $quiz->id]) ?: null;
+        $values = self::values((array)$quiz);
+        $settings = $quiz->spaced_enabled ? self::check($values) : null;
+        $now = \core\di::get(\core\clock::class)->time();
+        if (!$settings) {
+            // The dates of the people are kept, in case the rule is switched on again.
+            if ($old && $old->enabled) {
+                $DB->update_record('quizaccess_spaced', ['id' => $old->id, 'enabled' => 0, 'timechanged' => $now]);
+            }
             return;
         }
         $row = (object)[
             'quizid' => $quiz->id,
-            'distances' => implode(',', $distances),
-            'startdate' => max(0, (int)($quiz->spaced_startdate ?? 0)),
-            'timemodified' => time(),
+            'enabled' => 1,
+            'preset' => $values['preset'],
+            'distances' => implode(',', $settings->distances),
+            'windowdays' => $settings->window,
+            'startmode' => $settings->start,
+            'startdate' => $settings->date,
+            'timemodified' => $now,
         ];
-        if ($row->id = $DB->get_field('quizaccess_spaced', 'id', ['quizid' => $quiz->id])) {
-            $DB->update_record('quizaccess_spaced', $row);
-        } else {
-            unset($row->id);
+        $wasoff = !$old || !$old->enabled;
+        if ($wasoff) {
+            $row->timechanged = $now;
+        }
+        if (!$old) {
             $DB->insert_record('quizaccess_spaced', $row);
+            return;
+        }
+        $row->id = $old->id;
+        $DB->update_record('quizaccess_spaced', $row);
+        $fields = ['distances', 'windowdays', 'startmode', 'startdate'];
+        $everybody = !empty($quiz->spaced_everybody);
+        if ($wasoff || $everybody || array_diff_assoc(array_intersect_key((array)$row, array_flip($fields)), (array)$old)) {
+            planner::rules_changed($quiz->id, $settings, $everybody, $wasoff);
         }
     }
 
     #[\Override]
     public static function delete_settings($quiz) {
         global $DB;
+        planner::delete_quiz($quiz->id);
         $DB->delete_records('quizaccess_spaced', ['quizid' => $quiz->id]);
     }
 
     #[\Override]
     public static function get_settings_sql($quizid) {
         return [
-            // A quiz without a plan still gets distances, else the settings form would start with an empty field.
-            'CASE WHEN spaced.id IS NULL THEN 0 ELSE 1 END AS spaced_enabled,
+            // A quiz without a plan still gets values, else the settings form would start with empty fields.
+            'COALESCE(spaced.enabled, 0) AS spaced_enabled,
+             COALESCE(spaced.preset, :spacedpreset) AS spaced_preset,
              COALESCE(spaced.distances, :spaceddefault) AS spaced_distances,
-             COALESCE(spaced.startdate, 0) AS spaced_startdate',
+             COALESCE(spaced.windowdays, 0) AS spaced_windowdays,
+             COALESCE(spaced.startmode, :spacedstart) AS spaced_startmode,
+             COALESCE(spaced.startdate, 0) AS spaced_startdate,
+             COALESCE(spaced.startdate, 0) AS spaced_examdate,
+             COALESCE(spaced.timechanged, 0) AS spaced_timechanged',
             'LEFT JOIN {quizaccess_spaced} spaced ON spaced.quizid = quiz.id',
-            ['spaceddefault' => schedule::DEFAULT],
+            [
+                'spacedpreset' => array_key_first(preset::all()),
+                'spaceddefault' => schedule::DEFAULT,
+                'spacedstart' => settings::START_ATTEMPT,
+            ],
         ];
     }
 }
