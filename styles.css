@@ -229,3 +229,7 @@
     border-radius: inherit;
     background: var(--bs-primary);
 }
+
+.spaced-retention td {
+    min-width: 7rem;
+}

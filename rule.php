@@ -18,6 +18,7 @@ use mod_quiz\form\preflight_check_form;
 use mod_quiz\local\access_rule_base;
 use mod_quiz\quiz_attempt;
 use mod_quiz\quiz_settings;
+use quizaccess_spaced\local\exemption;
 use quizaccess_spaced\local\plan;
 use quizaccess_spaced\local\planner;
 use quizaccess_spaced\local\preset;
@@ -40,6 +41,8 @@ use quizaccess_spaced\output\panel;
 class quizaccess_spaced extends access_rule_base {
     /** @var plan|null Plan of the current person, read once per page. */
     private ?plan $plan = null;
+    /** @var bool|null Whether the current person is exempt, read once per page. */
+    private ?bool $exempt = null;
 
     #[\Override]
     public static function make(quiz_settings $quizobj, $timenow, $canignoretimelimits) {
@@ -62,7 +65,18 @@ class quizaccess_spaced extends access_rule_base {
      * @return bool
      */
     private function takes_part(): bool {
-        return !$this->quizobj->is_preview_user() && has_capability('mod/quiz:attempt', $this->quizobj->get_context());
+        return !$this->quizobj->is_preview_user() && has_capability('mod/quiz:attempt', $this->quizobj->get_context())
+            && !$this->is_exempt();
+    }
+
+    /**
+     * Whether staff let the current person through.
+     *
+     * @return bool
+     */
+    private function is_exempt(): bool {
+        global $USER;
+        return $this->exempt ??= exemption::applies($this->quiz->id, $USER->id);
     }
 
     /**
@@ -137,16 +151,25 @@ class quizaccess_spaced extends access_rule_base {
             'total' => $settings->total(),
             'distances' => implode(', ', $settings->distances),
         ])];
+        $context = $this->quizobj->get_context();
+        if (!$this->quizobj->is_preview_user() && $this->is_exempt()) {
+            $lines[] = get_string('youareexempt', 'quizaccess_spaced');
+        }
         if ($this->quizobj->is_preview_user()) {
             if ($this->quiz->grademethod == QUIZ_ATTEMPTLAST) {
                 $lines[] = get_string('hintgrademethod', 'quizaccess_spaced');
             }
-            $random = ['usingcontextid' => $this->quizobj->get_context()->id, 'component' => 'mod_quiz', 'questionarea' => 'slot'];
+            $random = ['usingcontextid' => $context->id, 'component' => 'mod_quiz', 'questionarea' => 'slot'];
             if (!$DB->record_exists('question_set_references', $random)) {
                 $lines[] = get_string('hintrandom', 'quizaccess_spaced');
             }
         }
-        return implode(WS_SERVER ? ' ' : html_writer::empty_tag('br'), array_map('s', $lines));
+        $text = implode(WS_SERVER ? ' ' : html_writer::empty_tag('br'), array_map('s', $lines));
+        if (!WS_SERVER && has_capability('quizaccess/spaced:viewreport', $context)) {
+            $url = new moodle_url('/mod/quiz/accessrule/spaced/report.php', ['id' => $this->quizobj->get_cmid()]);
+            $text .= html_writer::empty_tag('br') . html_writer::link($url, get_string('report', 'quizaccess_spaced'));
+        }
+        return $text;
     }
 
     #[\Override]
@@ -412,7 +435,16 @@ class quizaccess_spaced extends access_rule_base {
     public static function delete_settings($quiz) {
         global $DB;
         planner::delete_quiz($quiz->id);
+        $DB->delete_records(exemption::TABLE, ['quizid' => $quiz->id]);
         $DB->delete_records('quizaccess_spaced', ['quizid' => $quiz->id]);
+    }
+
+    #[\Override]
+    public static function get_extra_settings($quizid) {
+        global $DB;
+        // The site has taken a plan away: the quiz keeps its days, as an own plan.
+        $name = $DB->get_field('quizaccess_spaced', 'preset', ['quizid' => $quizid]);
+        return $name === false || isset(preset::all()[$name]) ? [] : ['spaced_preset' => preset::OWN];
     }
 
     #[\Override]

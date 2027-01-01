@@ -1,0 +1,100 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template quizaccess_spaced/staff
+
+    Exemptions and results by question, below the table of people.
+
+    Context variables required for this template:
+    * url, cmid, sesskey - for the button that ends an exemption
+    * hasexemptions, exemptions - who, reason, by, date, remove, exemption (its id)
+    * groupurl - form to exempt a group, can be empty
+    * marks - whether results may be shown
+    * hasquestions, rounds, questions - number of each round; name and cells (number, has, percent, answers) of each question
+
+    Example context (json):
+    {
+        "url": "#",
+        "cmid": 7,
+        "sesskey": "x",
+        "hasexemptions": true,
+        "exemptions": [
+            {"who": "Mira Brandt", "reason": "Exchange term", "by": "Jonas Keller", "date": "1 March 2027", "remove": true, "exemption": 1}
+        ],
+        "groupurl": "",
+        "marks": true,
+        "hasquestions": true,
+        "rounds": [{"number": 1}, {"number": 2}],
+        "questions": [
+            {
+                "name": "Voltage",
+                "cells": [
+                    {"number": 1, "has": true, "percent": 60, "answers": 24},
+                    {"number": 2, "has": false, "percent": 0, "answers": 0}
+                ]
+            }
+        ]
+    }
+}}
+<h3 class="h5 mt-5">{{#str}}exemptions, quizaccess_spaced{{/str}}</h3>
+{{^hasexemptions}}<p>{{#str}}noexemptions, quizaccess_spaced{{/str}}</p>{{/hasexemptions}}
+{{#hasexemptions}}
+    <ul class="list-unstyled spaced-page">
+        {{#exemptions}}
+            <li class="spaced-card">
+                <strong>{{who}}</strong><br>
+                {{reason}}<br>
+                <span class="text-body-secondary">{{date}}, {{by}}</span>
+                {{#remove}}
+                    <form action="{{url}}" method="post">
+                        <input type="hidden" name="id" value="{{cmid}}">
+                        <input type="hidden" name="action" value="unexempt">
+                        <input type="hidden" name="exemption" value="{{exemption}}">
+                        <input type="hidden" name="sesskey" value="{{sesskey}}">
+                        <button type="submit" class="btn btn-sm btn-secondary mt-2">{{#str}}unexempt, quizaccess_spaced{{/str}}<span class="visually-hidden"> {{who}}</span></button>
+                    </form>
+                {{/remove}}
+            </li>
+        {{/exemptions}}
+    </ul>
+{{/hasexemptions}}
+{{#groupurl}}<p><a href="{{groupurl}}">{{#str}}exemptgroup, quizaccess_spaced{{/str}}</a></p>{{/groupurl}}
+{{#marks}}
+    <h3 class="h5 mt-5">{{#str}}retention, quizaccess_spaced{{/str}}</h3>
+    {{^hasquestions}}<p>{{#str}}retentionempty, quizaccess_spaced{{/str}}</p>{{/hasquestions}}
+    {{#hasquestions}}
+        <p class="text-body-secondary">{{#str}}retention_desc, quizaccess_spaced{{/str}}</p>
+        <div class="table-responsive">
+            <table class="table spaced-retention">
+                <thead>
+                    <tr>
+                        <th scope="col">{{#str}}question{{/str}}</th>
+                        {{#rounds}}<th scope="col">{{#str}}roundnumber, quizaccess_spaced, {{number}}{{/str}}</th>{{/rounds}}
+                    </tr>
+                </thead>
+                <tbody>
+                    {{#questions}}
+                        <tr>
+                            <th scope="row">{{name}}</th>
+                            {{#cells}}<td>{{#has}}<span class="spaced-result"><span class="spaced-result-track" aria-hidden="true"><span class="spaced-result-bar" style="width: {{percent}}%"></span></span>{{percent}} %</span><span class="text-body-secondary small">{{#str}}answers, quizaccess_spaced, {{answers}}{{/str}}</span>{{/has}}</td>{{/cells}}
+                        </tr>
+                    {{/questions}}
+                </tbody>
+            </table>
+        </div>
+    {{/hasquestions}}
+{{/marks}}

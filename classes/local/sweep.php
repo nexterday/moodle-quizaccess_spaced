@@ -75,7 +75,8 @@ final class sweep {
         $sql = "SELECT qa.id, qa.quiz AS quizid, qa.userid, qa.timemodified
                   FROM {quiz_attempts} qa
                   JOIN {quizaccess_spaced} s ON s.quizid = qa.quiz AND s.enabled = 1
-                 WHERE qa.timemodified >= :from AND qa.preview = 0 AND qa.state <> :notstarted
+                 WHERE " . exemption::sql_not_exempt('qa.quiz', 'qa.userid') . "
+                       AND qa.timemodified >= :from AND qa.preview = 0 AND qa.state <> :notstarted
               ORDER BY qa.timemodified, qa.id";
         $params = ['from' => $from, 'notstarted' => quiz_attempt::NOT_STARTED];
         [$complete, $last] = $this->each($DB->get_recordset_sql($sql, $params, 0, self::LIMIT));
@@ -91,9 +92,11 @@ final class sweep {
                   FROM {quizaccess_spaced_round} r
                   JOIN {quizaccess_spaced_plan} p ON p.id = r.planid
                   JOIN {quizaccess_spaced} s ON s.quizid = p.quizid AND s.enabled = 1
-                 WHERE r.state = :next AND r.closes > 0 AND r.closes <= :now AND r.attemptid IS NULL
+                 WHERE " . exemption::sql_not_exempt('p.quizid', 'p.userid') . "
+                       AND p.state = :active AND r.state = :next AND r.attemptid IS NULL AND r.closes > 0 AND r.closes <= :now
               ORDER BY r.closes, r.id";
-        $this->each($DB->get_recordset_sql($sql, ['next' => engine::NEXT, 'now' => $this->now], 0, self::LIMIT));
+        $params = ['next' => engine::NEXT, 'now' => $this->now, 'active' => plan::ACTIVE];
+        $this->each($DB->get_recordset_sql($sql, $params, 0, self::LIMIT));
     }
 
     /**
@@ -110,7 +113,7 @@ final class sweep {
             [$enrolled, $params] = get_enrolled_sql($context, 'mod/quiz:attempt', 0, true);
             $sql = "SELECT u.id, :quiz AS quizid, u.id AS userid
                       FROM ($enrolled) u
-                     WHERE NOT EXISTS (
+                     WHERE " . exemption::sql_not_exempt((string)(int)$quizid, 'u.id') . " AND NOT EXISTS (
                            SELECT 1 FROM {quizaccess_spaced_plan} p WHERE p.quizid = :quizid AND p.userid = u.id)";
             $this->each($DB->get_recordset_sql($sql, $params + ['quiz' => $quizid, 'quizid' => $quizid], 0, self::LIMIT));
         }
@@ -152,7 +155,7 @@ final class sweep {
         try {
             $this->quizzes[$quizid] ??= quiz_settings::create($quizid)->get_quiz();
             $user = \core_user::get_user($userid, 'id, timezone, deleted');
-            if ($user && !$user->deleted) {
+            if ($user && !$user->deleted && !exemption::applies($quizid, $userid)) {
                 planner::current(quiz_update_effective_access(clone($this->quizzes[$quizid]), $userid), $user, $this->now);
             }
             $this->count++;

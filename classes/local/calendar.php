@@ -32,8 +32,13 @@ final class calendar {
     public const COMPONENT = 'quizaccess_spaced';
     /** @var int Entries in one run at most. The next run goes on. */
     private const LIMIT = 5000;
-    /** @var string Rounds that belong into a calendar. */
-    private const WANTED = "SELECT r.id, r.number, r.opens, p.userid, q.name, q.course, cm.id AS cmid
+    /**
+     * Rounds that belong into a calendar.
+     *
+     * @return string
+     */
+    private static function wanted(): string {
+        return "SELECT r.id, r.number, r.opens, p.userid, q.name, q.course, cm.id AS cmid
                               FROM {quizaccess_spaced_round} r
                               JOIN {quizaccess_spaced_plan} p ON p.id = r.planid AND p.state = :active
                               JOIN {quizaccess_spaced} s ON s.quizid = p.quizid AND s.enabled = 1 AND s.calendar = 1
@@ -41,7 +46,9 @@ final class calendar {
                               JOIN {course_modules} cm ON cm.instance = q.id AND cm.visible = 1 AND cm.deletioninprogress = 0
                               JOIN {modules} m ON m.id = cm.module AND m.name = 'quiz'
                               JOIN {user} u ON u.id = p.userid AND u.deleted = 0
-                             WHERE r.state = :next AND r.attemptid IS NULL AND r.opens > 0";
+                             WHERE r.state = :next AND r.attemptid IS NULL AND r.opens > 0
+                                   AND " . exemption::sql_not_exempt('p.quizid', 'p.userid');
+    }
 
     /**
      * Compare entries and rounds.
@@ -63,7 +70,7 @@ final class calendar {
         $sql = 'SELECT e.* FROM {event} e WHERE e.component = :component';
         $params = ['component' => self::COMPONENT];
         if (!$all) {
-            $sql .= ' AND NOT EXISTS (SELECT 1 FROM (' . self::WANTED . ') w WHERE w.id = e.instance)';
+            $sql .= ' AND NOT EXISTS (SELECT 1 FROM (' . self::wanted() . ') w WHERE w.id = e.instance)';
             $params += self::params();
         }
         return self::each($sql, $params, fn($event) => \calendar_event::load($event)->delete(), $all ? 0 : self::LIMIT);
@@ -77,7 +84,7 @@ final class calendar {
     private static function move(): int {
         $sql = 'SELECT e.id AS eventid, e.timestart, w.*
                   FROM {event} e
-                  JOIN (' . self::WANTED . ') w ON w.id = e.instance
+                  JOIN (' . self::wanted() . ') w ON w.id = e.instance
                  WHERE e.component = :component AND e.timestart <> w.opens';
         return self::each($sql, self::params() + ['component' => self::COMPONENT], function ($row): void {
             \calendar_event::load($row->eventid)->update((object)['timestart' => $row->opens], false);
@@ -90,7 +97,7 @@ final class calendar {
      * @return int
      */
     private static function add(): int {
-        $sql = self::WANTED . ' AND NOT EXISTS (SELECT 1 FROM {event} e WHERE e.component = :component AND e.instance = r.id)
+        $sql = self::wanted() . ' AND NOT EXISTS (SELECT 1 FROM {event} e WHERE e.component = :component AND e.instance = r.id)
               ORDER BY r.opens, r.id';
         return self::each($sql, self::params() + ['component' => self::COMPONENT], function ($row): void {
             global $DB;

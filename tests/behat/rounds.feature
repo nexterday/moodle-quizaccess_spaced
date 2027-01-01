@@ -82,3 +82,19 @@ Feature: A quiz that comes back in rounds
     And I press "Save and display"
     Then I should see "This quiz comes back in 5 rounds"
     And "My rounds" "link" should not exist
+
+  Scenario: Staff let somebody through and take it back
+    Given the following "activities" exist:
+      | activity | name      | course | idnumber | attempts | spaced_enabled | spaced_distances |
+      | quiz     | Filters | CIRC   | sem      | 0        | 1              | 2, 7             |
+    And I am on the "Filters" "quiz activity" page logged in as "lehrer"
+    When I follow "Rounds of the participants"
+    Then I should see "Not begun" in the "Mira Brandt" "table_row"
+    And I press "Let through at any time" action in the "Mira Brandt" report row
+    And I set the field "Reason" to "Exchange term"
+    And I press "Let through at any time"
+    And I should see "Done. The quiz is open without waiting."
+    And I should see "Exempt" in the "Mira Brandt" "table_row"
+    And I should see "Exchange term"
+    And I press "End the exemption Mira Brandt"
+    And I should see "Nobody is exempt from the rounds."

@@ -16,6 +16,9 @@ Format after [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - One message when a round opens and one on its last day, for all quizzes together and never at night.
 - The next round stands in the calendar of each person.
 - "My quiz rounds" lists the rounds of a person over all courses, and "My rounds" shows the results, as far as they may be seen.
+- A page for staff: where each person stands, within the own groups, and the average result of each question round by round.
+- Staff can let a person or a group through with a reason, and open the next round early. Both are in the log.
+- A site can add its own ready-made plans.
 - Other plugins can choose the distance to the next round through a hook.
 - The quiz page shows all rounds as a line with their dates.
 - Changed settings hold for people who have not begun, and on request for everybody.

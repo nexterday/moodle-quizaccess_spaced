@@ -94,6 +94,22 @@ Cron has to run. Both tasks run every ten minutes.
 - [ ] TP-66 *My rounds* shows the result of each round. Hide the marks in the review options: no results.
 - [ ] TP-67 Choose German for `mira` while the site speaks English: message, date and calendar entry follow her language where it is translated.
 
+## Staff
+
+- [ ] TP-70 As `keller` follow *Rounds of the participants* on the quiz page. The table shows state, round, dates, rounds in time and missed
+  ones. Filter for *Round open*, sort by *Opens*, download as CSV.
+- [ ] TP-71 Separate groups: a tutor in the Monday lab sees only the Monday lab, in the table, the download, the exemptions and the results by
+  question. Another group in the address shows nobody. A tutor without a group reads that there is nobody to show.
+- [ ] TP-72 As `mira` open `report.php?id=...`: no permission. Same for `keller` with the id of a person outside of the course in the address of
+  *Let through at any time*.
+- [ ] TP-73 Let `mira` through with the reason "Exchange term". She can start at once and reads why. No messages and no calendar entry. End the
+  exemption after the next round would have closed: nothing is missed, the round opens the next day at the earliest.
+- [ ] TP-74 Let a group through, then move `mira` into it and out again.
+- [ ] TP-75 *Open the next round now*: she can start, and the round still closes on its old day.
+- [ ] TP-76 Results by question: compare one average with the results report of the quiz. A question waiting for a grade is left out.
+- [ ] TP-77 Site administration, plans of this site: save `Weekly practice | 7, 7, 7 | 3`. It is in the list of plans. A line that cannot be read is
+  refused with its text. Delete the line: a quiz that used it shows *Own plan* with the same days.
+
 ## The line on the quiz page
 
 - [ ] TP-30 Look at the page with an open, a waiting, a passed and a finished round at 390 and 1366 pixels, light and dark.
