@@ -238,4 +238,20 @@ final class planner_test extends spaced_testcase {
         quiz_delete_instance($quiz->id);
         $this->assertSame(0, $DB->count_records('quizaccess_spaced_plan') + $DB->count_records('quizaccess_spaced_round'));
     }
+
+    public function test_switched_on_after_the_attempts(): void {
+        global $DB;
+        $quiz = $this->quiz();
+        $this->attempt($quiz, self::at('2027-03-01 10:00'));
+        set_config('lastsync', self::at('2027-04-01'), 'quizaccess_spaced');
+        (new sweep(self::at('2027-04-10 10:00')))->run();
+        $this->assertSame(0, $DB->count_records('quizaccess_spaced_plan'));
+
+        // The teacher saves the quiz. Nobody has to open it for the plans to begin.
+        $DB->set_field('quizaccess_spaced', 'timemodified', self::at('2027-04-10 10:05'));
+        $DB->set_field('quizaccess_spaced', 'timechanged', self::at('2027-04-10 10:05'));
+        (new sweep(self::at('2027-04-10 10:10')))->run();
+        $this->assertSame(1, $DB->count_records('quizaccess_spaced_round', ['state' => 'next']));
+        $this->assertSame(0, (new sweep(self::at('2027-04-10 10:20')))->run());
+    }
 }

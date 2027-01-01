@@ -63,6 +63,7 @@ final class sweep {
         $this->changed_attempts();
         $this->closed_rounds();
         $this->new_people();
+        $this->changed_quizzes();
         return $this->count;
     }
 
@@ -117,6 +118,35 @@ final class sweep {
                            SELECT 1 FROM {quizaccess_spaced_plan} p WHERE p.quizid = :quizid AND p.userid = u.id)";
             $this->each($DB->get_recordset_sql($sql, $params + ['quiz' => $quizid, 'quizid' => $quizid], 0, self::LIMIT));
         }
+    }
+
+    /**
+     * People with attempts in a quiz that was saved or restored within a day, and who have no next round.
+     *
+     * Their attempts can be old, so the search for changed attempts does not find them. Without this, somebody who took
+     * the quiz before the rounds were switched on would hear nothing until the next visit.
+     */
+    private function changed_quizzes(): void {
+        global $DB;
+        $sql = "SELECT qa.quiz AS quizid, qa.userid, MAX(qa.timemodified) AS timemodified
+                  FROM {quiz_attempts} qa
+                  JOIN {quizaccess_spaced} s ON s.quizid = qa.quiz AND s.enabled = 1 AND s.timemodified >= :saved
+                 WHERE " . exemption::sql_not_exempt('qa.quiz', 'qa.userid') . "
+                       AND qa.preview = 0 AND qa.state <> :notstarted
+                       AND NOT EXISTS (
+                           SELECT 1
+                             FROM {quizaccess_spaced_plan} p
+                        LEFT JOIN {quizaccess_spaced_round} r ON r.planid = p.id AND r.state = :next
+                            WHERE p.quizid = qa.quiz AND p.userid = qa.userid AND (p.state <> :active OR r.id IS NOT NULL))
+              GROUP BY qa.quiz, qa.userid
+              ORDER BY qa.quiz, qa.userid";
+        $params = [
+            'saved' => $this->now - DAYSECS,
+            'notstarted' => quiz_attempt::NOT_STARTED,
+            'next' => engine::NEXT,
+            'active' => plan::ACTIVE,
+        ];
+        $this->each($DB->get_recordset_sql($sql, $params, 0, self::LIMIT));
     }
 
     /**

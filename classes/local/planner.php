@@ -127,6 +127,11 @@ final class planner {
             }
             $engine = self::engine($quiz, $plan->settings, $user);
             $rounds = $engine->resume($plan->rounds, self::attempts($quiz->id, $user->id), (int)$plan->row->pausedsince, $now);
+            // Clicked by mistake, or needed for an hour only: nothing has moved, so the pause is not used up.
+            $zone = \core_date::get_user_timezone_object($user);
+            if (schedule::days_between((int)$plan->row->pausedsince, $now, $zone) === 0) {
+                $plan->row->pausesused--;
+            }
             $plan->row->pausedsince = 0;
             self::store(new plan($plan->settings, $rounds, $plan->row), $quiz->id, $user->id, $now);
             return true;

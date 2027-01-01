@@ -281,7 +281,8 @@ final class engine {
     }
 
     /**
-     * Go on after a pause. In a personal plan all dates move by the days of the pause. The days of a class do not
+     * Go on after a pause. In a personal plan all dates move by the days of the pause, and a
+     * pause that ends on the same day moves nothing. The days of a class do not
      * move, so rounds that closed in the meantime are left out.
      *
      * @param \stdClass[] $rounds stored rounds in their order
@@ -300,7 +301,7 @@ final class engine {
             array_pop($rounds);
             return array_merge($rounds, $this->fixed_from((int)$next->number, $attempts, $now));
         }
-        $days = (int)ceil(($now - $since) / DAYSECS);
+        $days = schedule::days_between($since, $now, $this->zone);
         if ($next->opens > $since) {
             $next->opens = schedule::shift((int)$next->opens, $days, $this->zone);
         }

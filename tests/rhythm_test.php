@@ -185,6 +185,22 @@ final class rhythm_test extends spaced_testcase {
         $this->assertFalse(planner::pause($fresh, $this->student, self::at('2027-03-16 09:10')), 'No pause is left.');
     }
 
+    public function test_pause_by_mistake_costs_nothing(): void {
+        $quiz = $this->quiz(['spaced_windowdays' => 3, 'spaced_pauses' => 1]);
+        $this->attempt($quiz, self::at('2027-03-01 10:00'));
+        $fresh = quiz_settings::create($quiz->id, $this->student->id)->get_quiz();
+        $this->assertTrue(planner::pause($fresh, $this->student, self::at('2027-03-02 10:00')));
+        $this->assertTrue(planner::resume($fresh, $this->student, self::at('2027-03-02 10:01')));
+        $plan = $this->plan($quiz, '2027-03-02 10:02');
+        $this->assertSame('done next:2027-03-03', $this->short($plan));
+        $this->assertSame(self::at('2027-03-06'), (int)$plan->next()->closes);
+        // The pause is still there. Over midnight it counts, even if it was short.
+        $this->assertTrue(planner::pause($fresh, $this->student, self::at('2027-03-02 23:55')));
+        $this->assertTrue(planner::resume($fresh, $this->student, self::at('2027-03-03 00:05')));
+        $this->assertSame('done next:2027-03-04', $this->short($this->plan($quiz, '2027-03-03 00:06')));
+        $this->assertFalse(planner::pause($fresh, $this->student, self::at('2027-03-03 10:00')));
+    }
+
     public function test_pause_leaves_out_days_of_a_class(): void {
         $quiz = $this->quiz([
             'spaced_startmode' => 'date', 'spaced_startdate' => self::at('2027-03-01'),
